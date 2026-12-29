@@ -327,7 +327,7 @@ impl Editor {
                 panels.layer_thumbnail_option(ui);
             });
             if self.layer_reorder.is_none() {
-                hit.on_hover_cursor(if movable { CursorIcon::Grab } else { CursorIcon::PointingHand })
+                hit
                 .on_hover_text(format!(
                 "{} · {}%\n{}",
                 layer.name,
@@ -379,9 +379,6 @@ impl Editor {
             ui.ctx().request_repaint();
         }
         let Some(p) = pointer else { return };
-        if down {
-            ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
-        }
         if !viewport.contains(p) || !ui.rect_contains_pointer(viewport) {
             return;
         }

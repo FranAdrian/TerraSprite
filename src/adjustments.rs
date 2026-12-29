@@ -412,7 +412,6 @@ fn curve_editor(ui: &mut Ui, points: &mut Vec<Point>, selected: &mut usize) {
             points[*selected] = [x.clamp(*range.start(), *range.end()), y];
         }
     }
-    hit.on_hover_cursor(CursorIcon::Crosshair);
     let range = point_range(points, *selected);
     ui.horizontal(|ui| {
         ui.label(tr("Entrada"));

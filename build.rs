@@ -2,7 +2,9 @@ use image::{
     codecs::ico::{IcoEncoder, IcoFrame},
     imageops, ExtendedColorType, RgbaImage,
 };
+use sha2::{Digest, Sha256};
 use std::{
+    collections::BTreeMap,
     env, fs,
     io::Cursor,
     path::{Path, PathBuf},
@@ -96,6 +98,56 @@ fn export_logo(out: &Path) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+// Embed the same files as the portable ZIP. The previous updater only downloads
+// the verified EXE, so even its first restart can migrate an extracted ZIP.
+fn export_resources(out: &Path) -> std::io::Result<()> {
+    let mut files = BTreeMap::new();
+    for name in ["README.md", "PIXELARTICONS-LICENSE.txt", "locales/ui.txt"] {
+        println!("cargo:rerun-if-changed={name}");
+        files.insert(name.to_owned(), PathBuf::from(name));
+    }
+    println!("cargo:rerun-if-changed=fonts");
+    for entry in fs::read_dir("fonts")? {
+        let path = entry?.path();
+        let name = path.file_name().unwrap().to_str().unwrap();
+        if name.ends_with(".ttf") || name.ends_with("-OFL.txt") || name == "words.txt" {
+            files.insert(format!("fonts/{name}"), path);
+        }
+    }
+    for category in ["menus", "tools", "ui"] {
+        let dir = format!("src/default-icons/{category}");
+        println!("cargo:rerun-if-changed={dir}");
+        for entry in fs::read_dir(dir)? {
+            let path = entry?.path();
+            let name = path.file_name().unwrap().to_str().unwrap();
+            if name.ends_with(".png") {
+                files.insert(format!("assets/icons/{category}/{name}"), path);
+            }
+        }
+    }
+    files.insert(
+        "assets/icons/application.png".into(),
+        out.join("application.png"),
+    );
+    for name in ["TerraSprite.ico", "TerraSpriteLogo.png"] {
+        files.insert(format!("assets/{name}"), out.join(name));
+    }
+    let mut hashes = BTreeMap::new();
+    let mut embedded = String::from("&[\n");
+    for (name, path) in files {
+        let digest = Sha256::digest(fs::read(&path)?);
+        let path = fs::canonicalize(path)?;
+        embedded.push_str(&format!("({name:?}, include_bytes!({path:?})),\n"));
+        hashes.insert(name, format!("{digest:x}"));
+    }
+    embedded.push(']');
+    fs::write(out.join("resources.rs"), embedded)?;
+    fs::write(
+        out.join("TerraSprite.resources.json"),
+        serde_json::to_vec_pretty(&hashes)?,
+    )
+}
+
 fn main() {
     println!("cargo:rerun-if-changed={LOGO}");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
@@ -103,6 +155,7 @@ fn main() {
         println!("cargo:rerun-if-env-changed={name}");
     }
     export_logo(&out).expect("No se pudo convertir TerraSpriteLogo.aseprite");
+    export_resources(&out).expect("No se pudieron preparar los recursos de TerraSprite");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

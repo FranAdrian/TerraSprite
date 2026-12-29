@@ -75,7 +75,6 @@ pub(super) fn menu(ui: &mut Ui, favorite: bool) -> Option<TextureAction> {
             ui.separator();
         }
         let (row, hit) = ui.allocate_exact_size(vec2(ui.available_width(), 30.), Sense::click());
-        let hit = hit.on_hover_cursor(CursorIcon::PointingHand);
         hit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), label));
         let p = ui.painter_at(row);
         let mut fg = ui.visuals().text_color();

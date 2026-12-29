@@ -183,9 +183,7 @@ fn strip<const N: usize>(
         let (icon, label, width, on) = &buttons[index];
         let bounds = Rect::from_min_size(pos2(x, strip.top()), vec2(*width, strip.height()));
         x += *width;
-        let hit = ui
-            .interact(bounds, id.with(index), Sense::click())
-            .on_hover_cursor(CursorIcon::PointingHand);
+        let hit = ui.interact(bounds, id.with(index), Sense::click());
         hit.widget_info(|| {
             WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), *on, label.as_ref())
         });
@@ -273,9 +271,7 @@ pub fn tool(ui: &mut Ui, icon: &str, active: bool, label: &str) -> bool {
             ui.visuals().text_color()
         },
     );
-    res.on_hover_text(label)
-        .on_hover_cursor(CursorIcon::PointingHand)
-        .clicked()
+    res.on_hover_text(label).clicked()
 }
 pub fn picker(ui: &mut Ui, ink: &mut [u8; 4], hue: &mut f32) {
     use egui::ecolor::Hsva;
@@ -575,6 +571,13 @@ pub fn install(ctx: &Context) {
     ctx.on_end_pass(
         "pixel controls",
         std::sync::Arc::new(|ctx| {
+            // Keep the system arrow for all interface controls, including
+            // egui's built-in drag values. Canvas tools draw their own cursor.
+            ctx.output_mut(|out| {
+                if out.cursor_icon != CursorIcon::None {
+                    out.cursor_icon = CursorIcon::Default;
+                }
+            });
             let mut layers = ctx.memory(|m| m.layer_ids().collect::<Vec<_>>());
             if !layers.contains(&LayerId::background()) {
                 layers.push(LayerId::background());
@@ -636,7 +639,7 @@ pub fn checkbox(ui: &mut Ui, checked: &mut bool, label: &str) -> Response {
     ui.painter().add(Shape::mesh(mesh));
     let pos = rect.left_center() + vec2(26., -text.size().y / 2.);
     ui.painter().galley(pos, text, v.text_color());
-    hit.on_hover_cursor(CursorIcon::PointingHand)
+    hit
 }
 
 fn slider_number<T: egui::emath::Numeric>(
@@ -697,9 +700,6 @@ fn slider_number<T: egui::emath::Numeric>(
                 .send_viewport_cmd(ViewportCommand::CursorPosition(anchor));
         }
     }
-    if focused && hit.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
-        ui.ctx().set_cursor_icon(CursorIcon::None);
-    }
     *value = field;
     hit
 }
@@ -749,7 +749,6 @@ pub fn slider<T: egui::emath::Numeric>(
             0.,
             ui.visuals().text_color(),
         );
-        res.on_hover_cursor(CursorIcon::ResizeHorizontal);
         slider_number(ui, value, lo, hi, suffix);
         if !label.is_empty() {
             ui.label(label);
@@ -875,6 +874,7 @@ fn adaptive_text() {
 #[test]
 fn drag_number_uses_relative_motion_and_anchors_the_cursor() {
     let ctx = Context::default();
+    install(&ctx);
     let mut value = 100u8;
     let frame = |value: &mut u8, events| {
         let mut center = Pos2::ZERO;
@@ -898,9 +898,10 @@ fn drag_number_uses_relative_motion_and_anchors_the_cursor() {
         pressed,
         modifiers: Modifiers::NONE,
     };
-    frame(&mut value, vec![Event::PointerMoved(p)]);
+    let (_, hover) = frame(&mut value, vec![Event::PointerMoved(p)]);
+    assert_eq!(hover.platform_output.cursor_icon, CursorIcon::Default);
     let (_, down) = frame(&mut value, vec![button(true)]);
-    assert_eq!(down.platform_output.cursor_icon, CursorIcon::None);
+    assert_eq!(down.platform_output.cursor_icon, CursorIcon::Default);
     let (_, out) = frame(
         &mut value,
         vec![
@@ -909,11 +910,13 @@ fn drag_number_uses_relative_motion_and_anchors_the_cursor() {
         ],
     );
     assert_eq!(value, 105);
-    assert_eq!(out.platform_output.cursor_icon, CursorIcon::None);
-    assert!(!out
-        .shapes
-        .iter()
-        .any(|s| matches!(&s.shape, Shape::Mesh(_))));
+    assert_eq!(out.platform_output.cursor_icon, CursorIcon::Default);
+    assert!(!out.shapes.iter().any(|s| {
+        ctx.tex_manager()
+            .read()
+            .meta(s.shape.texture_id())
+            .is_some_and(|texture| texture.name.starts_with("cursor-"))
+    }));
     assert!(out.viewport_output[&ViewportId::ROOT]
         .commands
         .contains(&ViewportCommand::CursorPosition(p)));
@@ -922,7 +925,7 @@ fn drag_number_uses_relative_motion_and_anchors_the_cursor() {
     frame(&mut value, vec![Event::MouseMoved(vec2(0., -12.))]);
     assert_eq!(value, 108);
     let (_, up) = frame(&mut value, vec![button(false)]);
-    assert_ne!(up.platform_output.cursor_icon, CursorIcon::None);
+    assert_eq!(up.platform_output.cursor_icon, CursorIcon::Default);
     assert!(up.viewport_output[&ViewportId::ROOT]
         .commands
         .contains(&ViewportCommand::CursorPosition(p)));

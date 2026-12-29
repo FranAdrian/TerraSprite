@@ -622,7 +622,6 @@ impl Library {
                                     ""
                                 }
                             ))
-                            .on_hover_cursor(CursorIcon::PointingHand)
                             .clicked()
                         {
                             pick = Some((key.clone(), TextureAction::Open));

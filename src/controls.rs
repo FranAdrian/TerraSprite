@@ -225,11 +225,7 @@ impl Editor {
                         .stroke(stroke)
                         .min_size(vec2(0., 32.)),
                 );
-                if hit
-                    .on_hover_cursor(CursorIcon::PointingHand)
-                    .on_hover_text(tr("Volver a la edición"))
-                    .clicked()
-                {
+                if hit.on_hover_text(tr("Volver a la edición")).clicked() {
                     self.compare = false;
                 }
             });
@@ -265,13 +261,7 @@ impl Editor {
         let painter = ui.painter_at(area);
         checker(&painter, rect.intersect(area), area.min, canvas);
         painter.image(self.texture.id(), rect, self.uv(cell), Color32::WHITE);
-        res.clone()
-            .on_hover_cursor(if res.dragged() {
-                CursorIcon::Grabbing
-            } else {
-                CursorIcon::ZoomIn
-            })
-            .on_hover_text(tr("Rueda: zoom · Arrastrar: mover · Doble clic: ajustar"));
+        res.on_hover_text(tr("Rueda: zoom · Arrastrar: mover · Doble clic: ajustar"));
     }
 }
 

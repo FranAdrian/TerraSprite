@@ -221,7 +221,7 @@ impl App {
             match choice{
                 Choice::Restore(_,title)=>{
                     ui.heading(tr("Restaurar proyecto"));
-                    ui.label(tr("Nombre en Home"));
+                    ui.label(tr("Nombre en Mis proyectos"));
                     ui.add(TextEdit::singleline(title).desired_width(f32::INFINITY));
                     let dst=self.root.join(format!("TerraSprite-{}",title.trim()));
                     let valid=projects::valid(title.trim());

@@ -3,6 +3,7 @@ mod editor;
 mod frames;
 mod pixel;
 mod projects;
+mod resources;
 mod tabs;
 mod trash;
 mod updates;
@@ -393,7 +394,6 @@ if ui.button(tr("Cerrar")).clicked(){self.workshop=false}
                         ui.add_space(6.);
                         if ui
                             .add(Label::new(title(tr("PAPELERA"))).sense(Sense::click()))
-                            .on_hover_cursor(CursorIcon::PointingHand)
                             .clicked()
                         {
                             match trash::Trash::read(self, ctx) {
@@ -435,9 +435,7 @@ if ui.button(tr("Cerrar")).clicked(){self.workshop=false}
                                 FontId::proportional(pixel::TYPE),
                                 accent,
                             );
-                            if !popup_open
-                                && hit.on_hover_cursor(CursorIcon::PointingHand).clicked()
-                            {
+                            if !popup_open && hit.clicked() {
                                 self.new = true;
                             }
                             for (path, count) in &self.projects {
@@ -513,10 +511,7 @@ if ui.button(tr("Cerrar")).clicked(){self.workshop=false}
                                     continue;
                                 }
                                 if !ui.rect_contains_pointer(more)
-                                    && res
-                                        .on_hover_cursor(CursorIcon::PointingHand)
-                                        .on_hover_text(title)
-                                        .clicked()
+                                    && res.on_hover_text(title).clicked()
                                 {
                                     open = Some(path.clone());
                                 }
@@ -729,6 +724,8 @@ impl eframe::App for App {
     }
 }
 fn main() -> eframe::Result {
+    // Sync before window_icon or any tool textures can cache the old PNGs.
+    let resource_error = resources::sync_installation().err();
     let prefs = Settings::load(
         &dirs::data_local_dir()
             .unwrap()
@@ -753,7 +750,17 @@ fn main() -> eframe::Result {
             vsync: !cfg!(windows),
             ..Default::default()
         },
-        Box::new(move |cc| Ok(Box::new(App::with_settings(&cc.egui_ctx, prefs)))),
+        Box::new(move |cc| {
+            prefs.language.activate();
+            let mut app = App::with_settings(&cc.egui_ctx, prefs);
+            if let Some(error) = resource_error {
+                app.msg = format!(
+                    "{}\n{error:#}",
+                    tr("No se pudieron actualizar los recursos. Se reintentará al iniciar.")
+                );
+            }
+            Ok(Box::new(app))
+        }),
     )
 }
 

@@ -72,13 +72,7 @@ fn child(ui: &mut Ui, id: impl std::hash::Hash, r: Rect) -> Ui {
     sub
 }
 fn grip(ui: &mut Ui, r: Rect, id: usize, x: bool) -> f32 {
-    let res = ui
-        .interact(r, ui.id().with(("split", id)), Sense::drag())
-        .on_hover_cursor(if x {
-            CursorIcon::ResizeHorizontal
-        } else {
-            CursorIcon::ResizeVertical
-        });
+    let res = ui.interact(r, ui.id().with(("split", id)), Sense::drag());
     let c = if res.hovered() || res.dragged() {
         ui.visuals().hyperlink_color
     } else {
@@ -488,29 +482,16 @@ impl LayoutState {
         ] {
             let left = handle.x() == Align::Min;
             let top = handle.y() == Align::Min;
-            let (size, cursor) = match (handle.x(), handle.y()) {
-                (Align::Center, _) => (
-                    vec2(r.width() - 2. * CORNER, if top { TOP_EDGE } else { EDGE }),
-                    CursorIcon::ResizeVertical,
-                ),
-                (_, Align::Center) => (
-                    vec2(EDGE, r.height() - 2. * CORNER),
-                    CursorIcon::ResizeHorizontal,
-                ),
-                _ => (
-                    Vec2::splat(CORNER),
-                    if left == top {
-                        CursorIcon::ResizeNwSe
-                    } else {
-                        CursorIcon::ResizeNeSw
-                    },
-                ),
+            let size = match (handle.x(), handle.y()) {
+                (Align::Center, _) => {
+                    vec2(r.width() - 2. * CORNER, if top { TOP_EDGE } else { EDGE })
+                }
+                (_, Align::Center) => vec2(EDGE, r.height() - 2. * CORNER),
+                _ => Vec2::splat(CORNER),
             };
             let zone = handle.anchor_size(handle.pos_in_rect(&r), size);
             let key = ui.id().with(("resize", handle));
-            let response = ui
-                .interact(zone, key, Sense::drag())
-                .on_hover_cursor(cursor);
+            let response = ui.interact(zone, key, Sense::drag());
             // Always show the upper-right grip. Reveal the others on hover.
             let corner = !handle.0.contains(&Align::Center);
             if handle == Align2::RIGHT_TOP || (corner && (response.hovered() || response.dragged()))
@@ -608,7 +589,6 @@ impl LayoutState {
                 ui.id().with("header"),
                 Sense::click_and_drag(),
             )
-            .on_hover_cursor(CursorIcon::Grab)
             .on_hover_text(tr(
                 "Arrastra para mover o anclar. Clic derecho para elegir posición.",
             ));
@@ -668,7 +648,6 @@ impl LayoutState {
                 ui.set_clip_rect(screen);
                 ui.painter()
                     .rect_stroke(r, 0., Stroke::new(2f32, accent), StrokeKind::Outside);
-                ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
             }
         }
         let header = Rect::from_min_size(r.min, vec2(r.width(), height));
@@ -687,7 +666,6 @@ impl LayoutState {
             let close = Rect::from_min_size(pos2(title.right(), title.top()), Vec2::splat(20.));
             let hit = ui
                 .interact(close, ui.id().with("close"), Sense::click())
-                .on_hover_cursor(CursorIcon::PointingHand)
                 .on_hover_text(format!(
                     "{} {} · {} → {}",
                     tr("Cerrar"),
@@ -815,11 +793,12 @@ fn resize_floating_panels_from_all_sides_and_corners() {
                     events,
                     ..Default::default()
                 };
-                let _ = ctx.run(input, |ctx| {
+                let output = ctx.run(input, |ctx| {
                     dock.show(ctx, true, |_, ui, _| {
                         ui.allocate_response(ui.available_size(), Sense::click_and_drag());
                     })
                 });
+                assert_eq!(output.platform_output.cursor_icon, CursorIcon::Default);
                 dock.windows[id]
             };
             let p = pos2(520. + x * 117., 360. + y * 108.);
@@ -926,7 +905,7 @@ fn dock_drag() {
             ..Default::default()
         };
         let mut palette = Rect::NOTHING;
-        let _ = ctx.run(input, |ctx| {
+        let output = ctx.run(input, |ctx| {
             layout.show(ctx, true, |id, ui, _| {
                 if id == 1 {
                     palette = ui.max_rect();
@@ -934,6 +913,7 @@ fn dock_drag() {
                 ui.label("Panel");
             })
         });
+        assert_eq!(output.platform_output.cursor_icon, CursorIcon::Default);
         palette
     };
     layout.content[1] = vec2(194., 128.);

@@ -199,16 +199,14 @@ impl Editor {
                                             17,
                                             pixel::legible(ui.visuals().text_color(), bg),
                                         );
-                                        let res = res
-                                            .on_hover_cursor(CursorIcon::PointingHand)
-                                            .on_hover_text(format!(
-                                                "{} {} · {} {}\n{}",
-                                                tr("Pincel"),
-                                                i + 1,
-                                                points.len(),
-                                                tr("celdas"),
-                                                tr("Clic derecho para eliminar")
-                                            ));
+                                        let res = res.on_hover_text(format!(
+                                            "{} {} · {} {}\n{}",
+                                            tr("Pincel"),
+                                            i + 1,
+                                            points.len(),
+                                            tr("celdas"),
+                                            tr("Clic derecho para eliminar")
+                                        ));
                                         if res.secondary_clicked() {
                                             self.brushes.pending_delete = Some(points.clone());
                                             ui.memory_mut(|m| m.close_popup());

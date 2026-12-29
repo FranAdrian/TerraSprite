@@ -20,7 +20,7 @@ La papelera está vacía.|Trash is empty.|回收站为空。|कूड़ेद�
 Eliminar definitivamente|Delete permanently|永久删除|स्थायी रूप से हटाएँ|حذف نهائي|Supprimer définitivement|স্থায়ীভাবে মুছুন|Excluir definitivamente
 Restaurar|Restore|还原|बहाल करें|استعادة|Restaurer|ফিরিয়ে আনুন|Restaurar
 Restaurar proyecto|Restore project|还原项目|प्रोजेक्ट बहाल करें|استعادة المشروع|Restaurer le projet|প্রকল্প ফেরান|Restaurar projeto
-Nombre en Home|Name on Home|主页名称|होम पर नाम|الاسم في الرئيسية|Nom à l'accueil|হোমে নাম|Nome no início
+Nombre en Mis proyectos|Name in My projects|主页名称|होम पर नाम|الاسم في الرئيسية|Nom à l'accueil|হোমে নাম|Nome no início
 ¿Eliminar definitivamente?|Delete permanently?|永久删除？|हमेशा के लिए हटाएँ?|حذف نهائي؟|Supprimer définitivement ?|স্থায়ীভাবে মুছবেন?|Excluir definitivamente?
 Eliminar para siempre|Delete forever|永久删除|हमेशा के लिए हटाएँ|حذف للأبد|Supprimer à jamais|চিরতরে মুছুন|Excluir para sempre
 Guardar|Save|保存|सहेजें|حفظ|Enregistrer|সংরক্ষণ|Salvar
@@ -92,7 +92,7 @@ Mostrar rejilla al abrir una textura|Show grid when opening a texture|打开纹�
 Fondo de transparencia|Transparency background|透明背景|पारदर्शी पृष्ठभूमि|خلفية الشفافية|Fond de transparence|স্বচ্ছ পটভূমি|Fundo transparente
 Restablecer lienzo|Reset canvas|重置画布|कैनवास रीसेट करें|إعادة ضبط اللوحة|Réinitialiser le canevas|ক্যানভাস রিসেট|Redefinir tela
 Elige una acción y pulsa las teclas. Esc cancela la captura.|Choose an action and press the keys. Esc cancels.|选择操作并按键。按 Esc 取消。|क्रिया चुनकर कुंजी दबाएँ। Esc से रद्द करें।|اختر إجراء واضغط المفاتيح. للإلغاء اضغط Esc|Choisissez une action puis les touches. Échap annule.|কাজ বেছে কী চাপুন। Esc দিয়ে বাতিল করুন।|Escolha uma ação e pressione as teclas. Esc cancela.
-Ctrl+N crea una capa en el editor y un proyecto en Home o en el explorador.|Ctrl+N creates a layer in the editor and a project elsewhere.|Ctrl+N 在编辑器中新建图层，在其他页面新建项目。|Ctrl+N से संपादक में परत और बाहर प्रोजेक्ट बनाएँ।|ينشئ Ctrl+N طبقة في المحرر ومشروعا خارجه|Ctrl+N crée un calque dans l'éditeur et un projet ailleurs.|Ctrl+N এডিটরে স্তর ও বাইরে প্রকল্প তৈরি করে।|Ctrl+N cria uma camada no editor e um projeto fora dele.
+Ctrl+N crea una capa en el editor y un proyecto en Mis proyectos o en el explorador.|Ctrl+N creates a layer in the editor and a project elsewhere.|Ctrl+N 在编辑器中新建图层，在其他页面新建项目。|Ctrl+N से संपादक में परत और बाहर प्रोजेक्ट बनाएँ।|ينشئ Ctrl+N طبقة في المحرر ومشروعا خارجه|Ctrl+N crée un calque dans l'éditeur et un projet ailleurs.|Ctrl+N এডিটরে স্তর ও বাইরে প্রকল্প তৈরি করে।|Ctrl+N cria uma camada no editor e um projeto fora dele.
 Pulsa una tecla|Press a key|请按键|कुंजी दबाएँ|اضغط مفتاحا|Appuyez sur une touche|কী চাপুন|Pressione uma tecla
 Restablecer atajos|Reset shortcuts|重置快捷键|शॉर्टकट रीसेट करें|إعادة ضبط الاختصارات|Réinitialiser les raccourcis|শর্টকাট রিসেট|Redefinir atalhos
 Pantalla completa ahora|Full screen now|当前全屏|अभी पूर्ण स्क्रीन|ملء الشاشة الآن|Plein écran maintenant|এখন পূর্ণ পর্দা|Tela cheia agora
@@ -250,7 +250,7 @@ Selecciona una zona y crea una punta con el atajo.|Select an area and use the sh
 Recargar PNG|Reload PNGs|重载 PNG|PNG फिर लोड करें|إعادة تحميل PNG|Recharger les PNG|PNG আবার লোড|Recarregar PNG
 Menús|Menus|菜单|मेनू|قوائم|Menus|মেনু|Menus
 Controles|Controls|控件|नियंत्रण|عناصر التحكم|Commandes|নিয়ন্ত্রণ|Controles
-Home y ventana|Home and window|主页和窗口|होम और विंडो|الرئيسية والنافذة|Accueil et fenêtre|হোম ও উইন্ডো|Início e janela
+Logo de TerraSprite y ventana|TerraSprite logo and window|主页和窗口|होम और विंडो|الرئيسية والنافذة|Accueil et fenêtre|হোম ও উইন্ডো|Início e janela
 Rectángulo relleno|Filled rectangle|实心矩形|भरा आयत|مستطيل ممتلئ|Rectangle plein|ভরা আয়তক্ষেত্র|Retângulo cheio
 Elipse rellena|Filled ellipse|实心椭圆|भरा दीर्घवृत्त|قطع ناقص ممتلئ|Ellipse pleine|ভরা উপবৃত্ত|Elipse cheia
 Girar izq.|Rotate left|左转|बाएँ घुमाएँ|تدوير لليسار|Tourner à gauche|বামে ঘোরান|Girar à esquerda
@@ -339,6 +339,7 @@ Descargar, instalar y reiniciar TerraSprite|Download, install and restart TerraS
 Guarda o cierra los documentos con cambios antes de actualizar.|Save or close modified documents before updating.|更新前请保存或关闭已修改的文档。|अपडेट से पहले बदलाव सहेजें या बंद करें।|احفظ المستندات المعدلة أو أغلقها قبل التحديث|Enregistrez ou fermez les documents avant la mise à jour.|আপডেটের আগে নথি সংরক্ষণ বা বন্ধ করুন।|Salve ou feche os arquivos antes de atualizar.
 Descargando actualización|Downloading update|正在下载更新|अपडेट डाउनलोड हो रहा है|جار تنزيل التحديث|Téléchargement de la mise à jour|আপডেট ডাউনলোড হচ্ছে|Baixando atualização
 No se pudo descargar la actualización.|Could not download update.|无法下载更新。|डाउनलोड विफल।|تعذر تنزيل التحديث|Échec du téléchargement.|ডাউনলোড ব্যর্থ।|Falha no download.
+No se pudieron actualizar los recursos. Se reintentará al iniciar.|Could not update resources. TerraSprite will retry on the next launch.|无法更新资源。下次启动时重试。|संसाधन अपडेट नहीं हुए। अगली बार फिर प्रयास होगा।|تعذر تحديث الموارد. سنحاول مجددا عند التشغيل.|Échec de la mise à jour des ressources. Nouvel essai au prochain démarrage.|রিসোর্স আপডেট হয়নি। পরের বার আবার চেষ্টা হবে।|Não foi possível atualizar os recursos. Nova tentativa ao iniciar.
 No se pudo instalar la actualización.|Could not install update.|无法安装更新。|इंस्टॉल विफल।|تعذر تثبيت التحديث|Échec de l'installation.|ইনস্টল ব্যর্থ।|Falha na instalação.
 No se encontró Terraria. Selecciona la carpeta de instalación manualmente.|Terraria not found. Select the game folder manually.|未找到泰拉瑞亚。请手动选择游戏文件夹。|Terraria नहीं मिला। गेम फ़ोल्डर खुद चुनें।|لم يتم العثور على اللعبة. اختر مجلدها يدويا|Terraria introuvable. Choisissez son dossier manuellement.|Terraria পাওয়া যায়নি। গেমের ফোল্ডার বাছুন।|Terraria não encontrado. Escolha a pasta do jogo.
 Selecciona la carpeta de Terraria, Content o Images|Choose the Terraria, Content or Images folder|选择 Terraria、Content 或 Images 文件夹|Terraria, Content या Images फ़ोल्डर चुनें|اختر مجلد Terraria أو Content أو Images|Choisissez le dossier Terraria, Content ou Images|Terraria, Content বা Images ফোল্ডার বাছুন|Selecione a pasta Terraria, Content ou Images
@@ -354,7 +355,7 @@ Indica un nombre válido y un autor.|Enter a valid name and author.|请输入有
 Ya hay un proyecto con ese nombre.|Project name already in use.|项目名称已存在。|नाम पहले से है।|اسم المشروع مستخدم|Ce nom est déjà utilisé.|নাম ব্যবহৃত।|Nome já usado.
 Ese nombre ya está en uso. Escribe otro para conservar ambos proyectos.|Name in use. Choose another to keep both projects.|名称已被使用。请更换名称以保留两个项目。|दोनों रखने के लिए दूसरा नाम चुनें।|اختر اسما آخر للاحتفاظ بالمشروعين|Changez le nom pour conserver les deux projets.|দুটিই রাখতে অন্য নাম দিন।|Escolha outro nome para manter ambos.
 Se borrarán «{}», sus texturas, capas y ajustes. Esta acción no se puede deshacer.|«{}», its textures, layers and settings will be deleted. This cannot be undone.|将永久删除「{}」、纹理、图层和设置。此操作无法撤销。|«{}», टेक्सचर, परतें और सेटिंग मिटेंगी। यह वापस नहीं होगा।|سيتم حذف «{}» وخاماته وطبقاته وإعداداته بلا رجعة|«{}», ses textures, calques et réglages seront supprimés sans retour possible.|«{}», টেক্সচার, স্তর ও সেটিংস চিরতরে মুছে যাবে।|«{}», texturas, camadas e ajustes serão excluídos. Isso é irreversível.
-«{}» dejará de aparecer en Home y en Terraria.|«{}» will disappear from Home and Terraria.|「{}」将从主页和游戏中移除。|«{}» होम और गेम से हटेगा।|سيختفي «{}» من الرئيسية واللعبة|«{}» disparaîtra de l'accueil et de Terraria.|«{}» হোম ও গেম থেকে সরবে।|«{}» sairá do início e do Terraria.
+«{}» dejará de aparecer en Mis proyectos y en Terraria.|«{}» will disappear from My projects and Terraria.|「{}」将从主页和游戏中移除。|«{}» होम और गेम से हटेगा।|سيختفي «{}» من الرئيسية واللعبة|«{}» disparaîtra de l'accueil et de Terraria.|«{}» হোম ও গেম থেকে সরবে।|«{}» sairá do início e do Terraria.
 El paquete y sus capas se moverán a la carpeta de eliminados de TerraSprite.|The pack and its layers will move to the TerraSprite trash.|资源包和图层将移至回收站。|पैक और परतें कूड़ेदान में जाएँगी।|ستنقل الحزمة وطبقاتها إلى السلة|Le pack et ses calques iront dans la corbeille.|প্যাক ও স্তর ট্র্যাশে যাবে।|O pacote e as camadas irão para a lixeira.
 Se cerrarán los lienzos del proyecto. Hay cambios sin guardar en estos archivos.|Project canvases will close. These files have unsaved changes.|项目画布将关闭。以下文件尚未保存。|कैनवास बंद होंगे। ये बदलाव सहेजे नहीं गए हैं।|ستغلق اللوحات. لهذه الملفات تغييرات غير محفوظة|Les canevas seront fermés. Ces fichiers ont des modifications non enregistrées.|ক্যানভাস বন্ধ হবে। এই ফাইলগুলিতে অসংরক্ষিত পরিবর্তন আছে।|As telas serão fechadas. Há alterações não salvas nestes arquivos.
 La copia incluirá la última versión guardada de cada archivo.|The copy includes the last saved version of each file.|将复制各文件上次保存的版本。|सभी फ़ाइलों की अंतिम सहेजी प्रति बनेगी।|تشمل النسخة آخر حفظ لكل ملف|La copie inclut la dernière version enregistrée de chaque fichier.|শেষ সংরক্ষিত সংস্করণ কপি হবে।|A cópia inclui a última versão salva de cada arquivo.

@@ -110,7 +110,6 @@ pub fn menu(
     if !card_hovered && !ui.memory(|m| m.is_popup_open(id)) {
         return None;
     }
-    let hit = hit.on_hover_cursor(CursorIcon::PointingHand);
     if hit.clicked() {
         ui.memory_mut(|m| m.toggle_popup(id));
     }
@@ -164,7 +163,6 @@ pub fn menu(
                 }
                 let (row, hit) =
                     ui.allocate_exact_size(vec2(ui.available_width(), 30.), Sense::click());
-                let hit = hit.on_hover_cursor(CursorIcon::PointingHand);
                 hit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), label));
                 let hovered = hit.hovered() || hit.is_pointer_button_down_on() || hit.has_focus();
                 let mut fg = ui.visuals().text_color();
@@ -380,7 +378,7 @@ impl App {
             if prompt.op == Delete {
                 ui.heading(tr("¿Eliminar proyecto?"));
                 ui.label(i18n::insert(
-                    "«{}» dejará de aparecer en Home y en Terraria.",
+                    "«{}» dejará de aparecer en Mis proyectos y en Terraria.",
                     name(&prompt.path)
                 ));
                 ui.label(

@@ -23,6 +23,8 @@ The interface starts in English. Go to **Edit → Preferences → Language** and
 
 At startup, TerraSprite checks the latest commit on its GitHub branch in the background. A download icon appears after **View** when a newer commit has a published executable. Save or close any documents with pending changes, then click the icon. TerraSprite downloads and verifies the update, replaces the executable, and restarts. You can cancel the download. If the new executable fails to launch during the update, TerraSprite tries to restore the previous file.
 
+If you extracted either ZIP, the verified EXE refreshes the bundled resources on restart. It compares files with the previous defaults to preserve edited icons. Your settings, projects, and `source/` folder stay untouched. Use the in-app updater to keep your edits when upgrading.
+
 The `.github/workflows/windows.yml` workflow runs the tests and builds the application on Windows. On the default branch, it publishes both ZIPs and the same **TerraSprite.exe** used by the updater under the tag `build-<SHA>`. At build time, TerraSprite reads the repository, branch, and commit from `GITHUB_REPOSITORY`, `GITHUB_REF_NAME`, and `GITHUB_SHA`. Local builds without this information check the default branch of [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) and can update to the first build published for the current commit. To distribute updates, you need a public release, GitHub Actions enabled, and write permission to publish releases. The editor keeps working offline.
 
 ## Development
@@ -67,6 +69,8 @@ La interfaz se inicia en inglés. En **Edit → Preferences → Language** elige
 ## Actualizaciones de Windows
 
 Al arrancar, TerraSprite comprueba en segundo plano la última revisión de su rama en GitHub. El icono de descarga aparece después de **Vista** cuando hay una revisión posterior con su ejecutable publicado. Guarda o cierra los cambios pendientes y pulsa el icono para descargar, verificar, sustituir y reiniciar la aplicación. La descarga se puede cancelar. Si falla el arranque durante la sustitución, TerraSprite intenta recuperar el archivo anterior.
+
+Si extraíste cualquiera de los ZIP, el EXE verificado actualiza los recursos al reiniciar. Compara los archivos con los originales de la versión anterior para conservar los iconos que hayas editado. Mantiene intactos tus ajustes, proyectos y la carpeta `source/`. Para conservar tus cambios, usa el actualizador de la aplicación.
 
 El flujo `.github/workflows/windows.yml` ejecuta pruebas y compila en Windows. En la rama predeterminada publica ambos ZIP y el mismo **TerraSprite.exe** que usa el actualizador con la etiqueta `build-<SHA>`. La aplicación toma el repositorio, la rama y la revisión de `GITHUB_REPOSITORY`, `GITHUB_REF_NAME` y `GITHUB_SHA` durante la compilación. Las compilaciones locales sin esos datos buscan la rama predeterminada de [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) y pueden pasar a la primera compilación publicada para la revisión actual. Para distribuir actualizaciones hacen falta una versión pública, GitHub Actions habilitado y permiso de escritura para publicar versiones. Si no hay conexión, el editor sigue funcionando.
 

@@ -141,11 +141,6 @@ impl Editor {
                             ui.id().with(("axis", axis, end)),
                             Sense::click_and_drag(),
                         )
-                        .on_hover_cursor(if axis == 0 {
-                            CursorIcon::ResizeHorizontal
-                        } else {
-                            CursorIcon::ResizeVertical
-                        })
                         .on_hover_text(tr("Arrastra para mover el eje · Doble clic para centrar"));
                     if hit.dragged_by(PointerButton::Primary)
                         || hit.drag_stopped_by(PointerButton::Primary)

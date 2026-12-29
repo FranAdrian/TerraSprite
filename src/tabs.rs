@@ -91,7 +91,6 @@ pub(super) fn preferences(ui: &mut Ui, active: &mut usize, labels: &[&str]) {
             FontId::proportional(pixel::TYPE),
             tab_color(ui, fill),
         );
-        hit.on_hover_cursor(CursorIcon::PointingHand);
         left = r.right() + gap;
     }
     tab_baseline(ui.painter(), bar, opening, ui.visuals().hyperlink_color);
@@ -146,9 +145,7 @@ impl Tab {
         let close_rect = Rect::from_center_size(r.right_center() - vec2(17., 0.), Vec2::splat(24.));
         let label_rect = Rect::from_min_max(r.min, pos2(close_rect.left(), r.bottom()));
         let hit = ui.interact(label_rect, id, Sense::click_and_drag());
-        let close = ui
-            .interact(close_rect, id.with("close"), Sense::click())
-            .on_hover_cursor(CursorIcon::PointingHand);
+        let close = ui.interact(close_rect, id.with("close"), Sense::click());
         let p = ui.painter_at(r);
         let v = ui.visuals();
         let fill = tab_frame(
@@ -441,20 +438,26 @@ impl App {
                 let mut opening = None;
                 ui.horizontal_centered(|ui| {
                     ui.add_space(6.);
-                    let (home, hit) = ui.allocate_exact_size(vec2(92., 34.), Sense::click());
-                    icons::home_logo(ui, home.left_center() + vec2(18., 0.));
-                    ui.painter().text(
-                        home.left_center() + vec2(37., 0.),
-                        Align2::LEFT_CENTER,
-                        "Home",
+                    let accent = ui.visuals().hyperlink_color;
+                    let brand = ui.painter().layout_no_wrap(
+                        "TerraSprite".into(),
                         FontId::proportional(pixel::TYPE),
-                        ui.visuals().hyperlink_color,
+                        accent,
                     );
-                    if hit
-                        .on_hover_cursor(CursorIcon::PointingHand)
-                        .on_hover_text(tr("Mis proyectos"))
-                        .clicked()
-                    {
+                    let (home, hit) = ui.allocate_exact_size(
+                        vec2(37. + brand.size().x.ceil() + 6., 34.),
+                        Sense::click(),
+                    );
+                    icons::home_logo(ui, home.left_center() + vec2(18., 0.));
+                    ui.painter().galley(
+                        pos2(
+                            home.left() + 37.,
+                            (home.center().y - brand.size().y / 2.).round(),
+                        ),
+                        brand,
+                        accent,
+                    );
+                    if hit.on_hover_text(tr("Mis proyectos")).clicked() {
                         go = Some(Page::Home);
                     }
                     if let Some(dir) = self.directory() {
@@ -856,10 +859,7 @@ mod tests {
             .visual_bounding_rect()
             .center();
         let hovered = frame(&mut app, &ctx, vec![Event::PointerMoved(close)]);
-        assert_eq!(
-            hovered.platform_output.cursor_icon,
-            CursorIcon::PointingHand
-        );
+        assert_eq!(hovered.platform_output.cursor_icon, CursorIcon::Default);
         let drag = |app: &mut App, from: Pos2, to: Pos2, escape: bool| {
             let button = |pos, pressed| Event::PointerButton {
                 pos,
@@ -1359,7 +1359,8 @@ mod tests {
             .shapes
             .iter()
             .any(|s| matches!(&s.shape, Shape::Text(t) if t.galley.job.text == "Guardar")));
-        click(&mut app, &ctx, pos2(30., 54.));
+        let brand = find(&mut app, &ctx, "TerraSprite");
+        click(&mut app, &ctx, brand.right_center() - vec2(2., 0.));
         assert_eq!(app.page, Page::Home);
         assert!(app.any_dirty() && app.exit.is_none());
         app.open_canvas(&ctx, b.clone(), ICON.into())?;

@@ -495,7 +495,7 @@ impl Dialog {
             ));
             if self.draft.contextual_new() {
                 ui.label(tr(
-                    "Ctrl+N crea una capa en el editor y un proyecto en Home o en el explorador.",
+                    "Ctrl+N crea una capa en el editor y un proyecto en Mis proyectos o en el explorador.",
                 ));
             }
             ScrollArea::vertical().max_height(320.).show(ui, |ui| {

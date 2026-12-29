@@ -193,8 +193,7 @@ impl Updates {
             }
         }
         ui.painter().add(Shape::mesh(mesh));
-        hit.on_hover_cursor(CursorIcon::PointingHand)
-            .on_hover_text(tr("Descargar, instalar y reiniciar TerraSprite"))
+        hit.on_hover_text(tr("Descargar, instalar y reiniciar TerraSprite"))
             .clicked()
     }
     pub fn busy(&self) -> bool {

@@ -326,12 +326,11 @@ impl Editor {
             } else {
                 tr("Asignar al color principal")
             };
-            hit.on_hover_cursor(CursorIcon::PointingHand)
-                .on_hover_text(format!(
-                    "{} · {hint}\n{}",
-                    hex(c),
-                    tr("Arrastra para reordenar · Clic derecho para más opciones")
-                ));
+            hit.on_hover_text(format!(
+                "{} · {hint}\n{}",
+                hex(c),
+                tr("Arrastra para reordenar · Clic derecho para más opciones")
+            ));
         }
         if let Some(from) = drag {
             let (down, released, pointer) = ui.input(|i| {
@@ -349,7 +348,6 @@ impl Editor {
                     return true;
                 }
             } else if let Some(p) = pointer {
-                ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
                 if clip.contains(p) {
                     let dy = (clip.top() + 16. - p.y).max(0.) - (p.y - clip.bottom() + 16.).max(0.);
                     if dy != 0. {
@@ -544,8 +542,7 @@ impl Editor {
                 ui.painter()
                     .rect_stroke(rect, 0., Stroke::new(1f32, fg), StrokeKind::Inside);
             }
-            res.on_hover_cursor(CursorIcon::PointingHand)
-                .on_hover_text(format!(
+            res.on_hover_text(format!(
                 "{label} · {}",
                 tr("Clic para activar · Doble clic para editar\nClic derecho para más opciones")
             ));

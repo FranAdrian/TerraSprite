@@ -31,6 +31,7 @@ $runtime = [ordered]@{
     'assets/icons/application.png' = Join-Path $generated 'application.png'
     'assets/TerraSprite.ico' = Join-Path $generated 'TerraSprite.ico'
     'assets/TerraSpriteLogo.png' = Join-Path $generated 'TerraSpriteLogo.png'
+    'assets/TerraSprite.resources.json' = Join-Path $generated 'TerraSprite.resources.json'
 }
 $sources = [ordered]@{}
 foreach ($name in 'README.md', 'PIXELARTICONS-LICENSE.txt', 'locales/ui.txt', 'fonts/words.txt') {
@@ -51,7 +52,7 @@ foreach ($font in Get-ChildItem -LiteralPath 'fonts' -File) {
 }
 foreach ($name in '.github/workflows/windows.yml', '.gitignore', 'Cargo.lock', 'Cargo.toml',
     'TerraSpriteLogo.aseprite', 'build.ps1', 'build.rs', 'local.ps1',
-    'fonts/build_scripts.py', 'fonts/build_ui_font.py') {
+    'fonts/build_scripts.py', 'fonts/build_ui_font.py', 'src/resources-59c12d6.json') {
     $sources.Add("source/$name", (Join-Path $PSScriptRoot $name))
 }
 foreach ($file in Get-ChildItem -LiteralPath src -File -Recurse -Filter '*.rs') {

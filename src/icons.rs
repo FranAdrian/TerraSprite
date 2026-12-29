@@ -622,7 +622,7 @@ pub fn gallery(ctx: &Context) -> Option<Option<String>> {
                         ("tools/", tr("Herramientas")),
                         ("menus/", tr("Menús")),
                         ("ui/", tr("Controles")),
-                        ("application", tr("Home y ventana")),
+                        ("application", tr("Logo de TerraSprite y ventana")),
                     ] {
                         ui.colored_label(ui.visuals().hyperlink_color, label);
                         ui.horizontal_wrapped(|ui| {

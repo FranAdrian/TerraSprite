@@ -24,6 +24,7 @@ jobs:
       - name: Verify the resource bundle and the full source tree
         shell: python
         run: |
+          import hashlib, json
           from pathlib import Path
           from subprocess import check_output
           from zipfile import ZipFile
@@ -40,6 +41,8 @@ jobs:
               ):
                   runtime[path] = Path(path)
           generated = {"assets/TerraSprite.ico", "assets/TerraSpriteLogo.png", "assets/icons/application.png"}
+          manifest = "assets/TerraSprite.resources.json"
+          generated.add(manifest)
           with ZipFile(dist / "TerraSprite-Windows-x64.zip") as portable, \
                ZipFile(dist / "TerraSprite-Windows-x64-with-source.zip") as full:
               for archive, files in [(portable, runtime), (full, {**runtime, **source})]:
@@ -51,7 +54,11 @@ jobs:
                           raise SystemExit(f"Incorrect packaged file: {name}")
               for name in generated:
                   if not portable.read(name) or portable.read(name) != full.read(name):
-                      raise SystemExit(f"Incorrect generated artwork: {name}")
+                      raise SystemExit(f"Incorrect generated resource: {name}")
+              hashes = {name: hashlib.sha256(portable.read(name)).hexdigest()
+                        for name in portable.namelist() if name not in (manifest, "TerraSprite.exe")}
+              if json.loads(portable.read(manifest)) != hashes:
+                  raise SystemExit("The updater's resource manifest does not match the ZIP")
       - uses: actions/upload-artifact@v4
         with:
           name: TerraSprite
