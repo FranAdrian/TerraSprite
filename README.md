@@ -85,13 +85,3 @@ Si descargaste el ZIP con código, ejecuta estos comandos desde `source/`. El sc
 La segunda orden de pruebas requiere Terraria en su ubicación predeterminada de Steam. El recorrido de interfaz usa egui sin abrir ventanas, un proyecto temporal y una textura local.
 
 Los iconos de herramientas y controles incluyen adaptaciones de [Pixelarticons 2.4.2](https://github.com/halfmage/pixelarticons), de Gerrit Halfmann. La licencia MIT está en `PIXELARTICONS-LICENSE.txt`.
-
-## Personalizar la interfaz
-
-En **Editar → Preferencias → Programa → Escala de la interfaz**, elige **Automática** para adaptar la interfaz al monitor o fija un porcentaje independiente de Windows. Cada paso de 50 % añade un píxel de pantalla al grosor de las letras, los iconos y los bordes. Al 100 % se usan dos píxeles y al 150 % se usan tres. Si la ventana es demasiado pequeña, TerraSprite reduce temporalmente la escala hasta que vuelva a caber. Pulsa **Guardar** para conservar el valor o **Cancelar** para recuperar el anterior.
-
-En Editar → Iconos de la interfaz, elige un PNG de 16 × 16 y edítalo con la cuadrícula de 1 × 1. Ctrl+S actualiza la interfaz. Para recuperar el diseño incluido en el ejecutable, pulsa Restaurar original y guarda.
-
-Ambos ZIP incluyen los PNG editables en `assets/icons` junto al ejecutable. Si la carpeta no existe, el EXE independiente usa `%LOCALAPPDATA%\TerraSprite\icons`. **Abrir carpeta** exporta los PNG que falten. Las actualizaciones automáticas sustituyen solo el ejecutable y conservan tus cambios. Los archivos de fuentes y traducciones son copias de consulta de los recursos integrados en el EXE. Si editas los iconos con otro programa, pulsa Recargar PNG. Los iconos blancos transparentes adoptan el color del tema y los multicolor conservan sus colores. Puedes personalizar el logo de Home y de la ventana con **application.png**. Los originales se integran desde src/default-icons al compilar.
-
-Edita **TerraSpriteLogo.aseprite** en la raíz y ejecuta **.\build.ps1**. Cargo combina las capas visibles del primer fotograma y genera el PNG de 64 × 64 px para la ventana y las portadas nuevas, el icono de 16 × 16 px de Home y las siete resoluciones del ICO del ejecutable. El icono de Windows y el de Home utilizan la silueta blanca. En Home aparece un contorno de contraste si el fondo es claro. Las portadas mantienen los colores del archivo fuente. Los tamaños pequeños están ajustados a las ramas del árbol de 64 × 64. Se respetan las portadas existentes y las personalizaciones de **application.png**. Para volver a vincular el icono de Home, abre **Editar → Iconos de la interfaz → TerraSprite**, pulsa **Restaurar original** y guarda.
