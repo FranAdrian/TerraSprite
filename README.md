@@ -1,6 +1,10 @@
 # TerraSprite 0.2 · Rust for Windows x64
 
-Download **TerraSprite.exe** from [GitHub Releases](https://github.com/FranAdrian/TerraSprite/releases) once a build is available, or build it yourself using the development instructions below. Place the executable in a folder you can write to and run it. It includes the interface, icons, fonts, and translations. TerraSprite stores your projects and preferences in your Windows user profile. The Rust version uses egui and OpenGL. It reads Windows XNB v5 files containing RGBA Texture2D textures directly, using an LZX decompressor written in Rust. You don't need XNA or .NET.
+**[Download TerraSprite for Windows x64 (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** · [Download the EXE directly](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite.exe)
+
+Extract the ZIP to a folder you can write to and double-click **TerraSprite.exe**. The ZIP contains just that one file. No installation is required. GitHub's **Code → Download ZIP** and **Source code** links are for developers.
+
+.
 
 The interface starts in English. Go to **Edit → Preferences → Language** and choose English, Simplified Chinese, Hindi, Spanish, Modern Standard Arabic, French, Bengali, or Portuguese. Click **Save** to keep the selected language or **Cancel** to discard the preview.
 
@@ -32,7 +36,7 @@ When you have unsaved changes, the X on the tab turns into a solid circle the sa
 
 At startup, TerraSprite checks the latest commit on its GitHub branch in the background. A download icon appears after **View** when a newer commit has a published executable. Save or close any documents with pending changes, then click the icon. TerraSprite downloads and verifies the update, replaces the executable, and restarts. You can cancel the download. If the new executable fails to launch during the update, TerraSprite tries to restore the previous file.
 
-The `.github/workflows/windows.yml` workflow runs the tests and builds the application on Windows. On the default branch, it publishes **TerraSprite.exe** under the tag `build-<SHA>`. At build time, TerraSprite reads the repository, branch, and commit from `GITHUB_REPOSITORY`, `GITHUB_REF_NAME`, and `GITHUB_SHA`. Local builds without this information check the default branch of [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) and can update to the first build published for the current commit. To distribute updates, you need a public release, GitHub Actions enabled, and write permission to publish releases. The editor keeps working offline.
+The `.github/workflows/windows.yml` workflow runs the tests and builds the application on Windows. On the default branch, it publishes **TerraSprite-Windows-x64.zip** and the identical standalone **TerraSprite.exe** used by the updater under the tag `build-<SHA>`. At build time, TerraSprite reads the repository, branch, and commit from `GITHUB_REPOSITORY`, `GITHUB_REF_NAME`, and `GITHUB_SHA`. Local builds without this information check the default branch of [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) and can update to the first build published for the current commit. To distribute updates, you need a public release, GitHub Actions enabled, and write permission to publish releases. The editor keeps working offline.
 
 ## Development
 
@@ -244,7 +248,11 @@ In **Preview**, use the slider or mouse wheel to zoom, drag to pan, and double-c
 
 # TerraSprite 0.2 · Rust para Windows x64
 
-Descarga **TerraSprite.exe** de [GitHub Releases](https://github.com/FranAdrian/TerraSprite/releases) cuando haya una compilación publicada o compílalo con las instrucciones de desarrollo. Colócalo en una carpeta con permiso de escritura y ábrelo. El ejecutable incluye la interfaz, los iconos, las fuentes y los idiomas. Los proyectos y las preferencias se crean en tu perfil de Windows. La versión Rust usa egui y OpenGL. Lee los XNB de Windows v5 Texture2D RGBA directamente con un descompresor LZX en Rust. No requiere XNA ni .NET.
+**[Descargar TerraSprite para Windows x64 (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** · [Descargar el EXE directamente](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite.exe)
+
+Extrae el ZIP en una carpeta con permiso de escritura y haz doble clic en **TerraSprite.exe**. El ZIP contiene solo ese archivo. No requiere instalación. Los enlaces **Code → Download ZIP** y **Source code** de GitHub descargan el código fuente para desarrolladores.
+
+El ejecutable incluye la interfaz, los iconos, las fuentes y los idiomas. Los proyectos y las preferencias se crean en tu perfil de Windows. La versión Rust usa egui y OpenGL. Lee los XNB de Windows v5 Texture2D RGBA directamente con un descompresor LZX en Rust. No requiere XNA ni .NET.
 
 La interfaz se inicia en inglés. En **Edit → Preferences → Language** elige inglés, chino simplificado, hindi, español, árabe estándar, francés, bengalí o portugués. Pulsa **Guardar** para conservar el idioma o **Cancelar** para descartar la vista previa.
 
@@ -276,7 +284,7 @@ Cuando hay cambios sin guardar, la X de la pestaña se convierte en un círculo 
 
 Al arrancar, TerraSprite comprueba en segundo plano la última revisión de su rama en GitHub. El icono de descarga aparece después de **Vista** cuando hay una revisión posterior con su ejecutable publicado. Guarda o cierra los cambios pendientes y pulsa el icono para descargar, verificar, sustituir y reiniciar la aplicación. La descarga se puede cancelar. Si falla el arranque durante la sustitución, TerraSprite intenta recuperar el archivo anterior.
 
-El flujo `.github/workflows/windows.yml` ejecuta pruebas y compila en Windows. En la rama predeterminada publica **TerraSprite.exe** con la etiqueta `build-<SHA>`. La aplicación toma el repositorio, la rama y la revisión de `GITHUB_REPOSITORY`, `GITHUB_REF_NAME` y `GITHUB_SHA` durante la compilación. Las compilaciones locales sin esos datos buscan la rama predeterminada de [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) y pueden pasar a la primera compilación publicada para la revisión actual. Para distribuir actualizaciones hacen falta una versión pública, GitHub Actions habilitado y permiso de escritura para publicar versiones. Si no hay conexión, el editor sigue funcionando.
+El flujo `.github/workflows/windows.yml` ejecuta pruebas y compila en Windows. En la rama predeterminada publica **TerraSprite-Windows-x64.zip** y el mismo **TerraSprite.exe** por separado para el actualizador, con la etiqueta `build-<SHA>`. La aplicación toma el repositorio, la rama y la revisión de `GITHUB_REPOSITORY`, `GITHUB_REF_NAME` y `GITHUB_SHA` durante la compilación. Las compilaciones locales sin esos datos buscan la rama predeterminada de [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) y pueden pasar a la primera compilación publicada para la revisión actual. Para distribuir actualizaciones hacen falta una versión pública, GitHub Actions habilitado y permiso de escritura para publicar versiones. Si no hay conexión, el editor sigue funcionando.
 
 ## Desarrollo
 

@@ -34,12 +34,35 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: TerraSprite
+      - name: Package and verify the Windows x64 download
+        run: |
+          mv terrasprite.exe TerraSprite.exe
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          exe = Path("TerraSprite.exe")
+          package = "TerraSprite-Windows-x64.zip"
+          with ZipFile(package, "w", compression=ZIP_DEFLATED) as archive:
+              archive.write(exe, arcname=exe.name)
+          with ZipFile(package) as archive:
+              if archive.namelist() != [exe.name] or archive.read(exe.name) != exe.read_bytes():
+                  raise SystemExit("The ZIP must contain only the release executable at its root.")
+          PY
       - name: Publish a build for this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv terrasprite.exe TerraSprite.exe
           tag="build-$GITHUB_SHA"
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$tag" TerraSprite.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TerraSprite · ${GITHUB_SHA:0:8}" --generate-notes
+            cat > notes.md <<EOF
+          **[Download TerraSprite for Windows x64 (ZIP)](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/TerraSprite-Windows-x64.zip)**
+
+          Extract the ZIP and double-click **TerraSprite.exe**. No installation required.
+
+          Extrae el ZIP y haz doble clic en **TerraSprite.exe**. No requiere instalación.
+          EOF
+            gh release create "$tag" TerraSprite.exe TerraSprite-Windows-x64.zip \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "TerraSprite · ${GITHUB_SHA:0:8}" --notes-file notes.md --generate-notes
           fi
