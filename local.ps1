@@ -1,0 +1,5 @@
+$env:CARGO_HOME="$PSScriptRoot\.cargo-local"
+$env:RUSTUP_HOME="$PSScriptRoot\.rust-local"
+$env:PATH="$env:CARGO_HOME\bin;$env:PATH"
+$env:PATH="$env:RUSTUP_HOME\toolchains\stable-x86_64-pc-windows-gnu\lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained;$env:PATH"
+$env:PATH="$PSScriptRoot\mingw64\bin;$env:PATH"

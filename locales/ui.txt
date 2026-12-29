@@ -1,0 +1,457 @@
+Mis proyectos|My projects|我的项目|मेरे प्रोजेक्ट|مشاريعي|Mes projets|আমার প্রকল্প|Meus projetos
+Papelera|Trash|回收站|कूड़ेदान|المحذوفات|Corbeille|ট্র্যাশ|Lixeira
+Nuevo|New|新建|नया|جديد|Nouveau|নতুন|Novo
+Nuevo proyecto|New project|新建项目|नया प्रोजेक्ट|مشروع جديد|Nouveau projet|নতুন প্রকল্প|Novo projeto
+Nombre del paquete|Pack name|资源包名称|पैक का नाम|اسم الحزمة|Nom du pack|প্যাকের নাম|Nome do pacote
+Autor público|Public author|公开作者|लेखक का नाम|اسم المؤلف|Nom public|লেখকের নাম|Autor público
+Crear y abrir|Create and open|创建并打开|बनाकर खोलें|إنشاء وفتح|Créer et ouvrir|তৈরি করে খুলুন|Criar e abrir
+Aceptar|OK|确定|ठीक है|موافق|OK|ঠিক আছে|OK
+Opciones del proyecto|Project options|项目选项|प्रोजेक्ट विकल्प|خيارات المشروع|Options du projet|প্রকল্পের বিকল্প|Opções do projeto
+Editar imagen|Edit image|编辑图像|चित्र बदलें|تعديل الصورة|Modifier l'image|ছবি সম্পাদনা|Editar imagem
+Renombrar|Rename|重命名|नाम बदलें|إعادة تسمية|Renommer|নাম বদলান|Renomear
+Duplicar|Duplicate|复制|प्रतिलिपि बनाएँ|تكرار|Dupliquer|প্রতিলিপি|Duplicar
+Abrir carpeta|Open folder|打开文件夹|फ़ोल्डर खोलें|فتح المجلد|Ouvrir le dossier|ফোল্ডার খুলুন|Abrir pasta
+Eliminar|Delete|删除|हटाएँ|حذف|Supprimer|মুছুন|Excluir
+¿Eliminar proyecto?|Delete project?|删除项目？|प्रोजेक्ट हटाएँ?|حذف المشروع؟|Supprimer le projet ?|প্রকল্প মুছবেন?|Excluir projeto?
+Nombre del proyecto|Project name|项目名称|प्रोजेक्ट नाम|اسم المشروع|Nom du projet|প্রকল্পের নাম|Nome do projeto
+Guardar y eliminar|Save and delete|保存并删除|सहेजकर हटाएँ|حفظ وحذف|Enregistrer et supprimer|সংরক্ষণ করে মুছুন|Salvar e excluir
+Descartar y eliminar|Discard and delete|放弃并删除|बिना सहेजे हटाएँ|تجاهل وحذف|Ignorer et supprimer|বাতিল করে মুছুন|Descartar e excluir
+La papelera está vacía.|Trash is empty.|回收站为空。|कूड़ेदान खाली है।|السلة فارغة|La corbeille est vide.|ট্র্যাশ খালি।|A lixeira está vazia.
+Eliminar definitivamente|Delete permanently|永久删除|स्थायी रूप से हटाएँ|حذف نهائي|Supprimer définitivement|স্থায়ীভাবে মুছুন|Excluir definitivamente
+Restaurar|Restore|还原|बहाल करें|استعادة|Restaurer|ফিরিয়ে আনুন|Restaurar
+Restaurar proyecto|Restore project|还原项目|प्रोजेक्ट बहाल करें|استعادة المشروع|Restaurer le projet|প্রকল্প ফেরান|Restaurar projeto
+Nombre en Home|Name on Home|主页名称|होम पर नाम|الاسم في الرئيسية|Nom à l'accueil|হোমে নাম|Nome no início
+¿Eliminar definitivamente?|Delete permanently?|永久删除？|हमेशा के लिए हटाएँ?|حذف نهائي؟|Supprimer définitivement ?|স্থায়ীভাবে মুছবেন?|Excluir definitivamente?
+Eliminar para siempre|Delete forever|永久删除|हमेशा के लिए हटाएँ|حذف للأبد|Supprimer à jamais|চিরতরে মুছুন|Excluir para sempre
+Guardar|Save|保存|सहेजें|حفظ|Enregistrer|সংরক্ষণ|Salvar
+Cerrar|Close|关闭|बंद करें|إغلاق|Fermer|বন্ধ করুন|Fechar
+Cancelar|Cancel|取消|रद्द करें|إلغاء|Annuler|বাতিল|Cancelar
+Aplicar|Apply|应用|लागू करें|تطبيق|Appliquer|প্রয়োগ|Aplicar
+Restablecer|Reset|重置|रीसेट|إعادة ضبط|Réinitialiser|রিসেট|Redefinir
+Quitar|Remove|移除|हटाएँ|إزالة|Retirer|সরান|Remover
+Descartar|Discard|放弃|छोड़ें|تجاهل|Ignorer|বাতিল|Descartar
+¿Guardar los cambios?|Save changes?|保存更改？|बदलाव सहेजें?|حفظ التغييرات؟|Enregistrer les modifications ?|পরিবর্তন সংরক্ষণ করবেন?|Salvar alterações?
+Guardar todo|Save all|全部保存|सब सहेजें|حفظ الكل|Tout enregistrer|সব সংরক্ষণ|Salvar tudo
+Descartar todo|Discard all|全部放弃|सब छोड़ें|تجاهل الكل|Tout ignorer|সব বাতিল|Descartar tudo
+Explorador de texturas|Texture browser|纹理浏览器|टेक्सचर ब्राउज़र|متصفح الخامات|Explorateur de textures|টেক্সচার ব্রাউজার|Explorador de texturas
+Modificadas|Modified|已修改|बदले हुए|المعدلة|Modifiées|পরিবর্তিত|Modificadas
+Todas|All|全部|सभी|الكل|Toutes|সব|Todas
+Recientes|Recent|最近|हाल के|الأحدث|Récentes|সাম্প্রতিক|Recentes
+Orden alfabético ascendente|Sort A to Z|名称升序|बढ़ता क्रम|ترتيب تصاعدي|Ordre croissant|ঊর্ধ্বক্রম|Ordem crescente
+Orden alfabético descendente|Sort Z to A|名称降序|घटता क्रम|ترتيب تنازلي|Ordre décroissant|নিম্নক্রম|Ordem decrescente
+Buscar por nombre o carpeta|Search by name or folder|按名称或文件夹搜索|नाम या फ़ोल्डर खोजें|بحث بالاسم أو المجلد|Nom ou dossier|নাম বা ফোল্ডার খুঁজুন|Buscar nome ou pasta
+Crear Atlas|Create Atlas|创建图集|एटलस बनाएँ|إنشاء أطلس|Créer un atlas|অ্যাটলাস তৈরি|Criar Atlas
+Detectar automáticamente|Detect automatically|自动检测|स्वतः खोजें|كشف تلقائي|Détection automatique|স্বয়ংক্রিয় অনুসন্ধান|Detectar automaticamente
+Seleccionar manualmente|Select manually|手动选择|खुद चुनें|تحديد يدوي|Sélection manuelle|নিজে বাছুন|Selecionar manualmente
+Buscar las texturas locales de Terraria|Find local Terraria textures|查找本机泰拉瑞亚纹理|स्थानीय Terraria टेक्सचर खोजें|البحث عن خامات Terraria المحلية|Chercher les textures locales de Terraria|স্থানীয় Terraria টেক্সচার খুঁজুন|Buscar texturas locais do Terraria
+No se encontraron las texturas de Terraria|Terraria textures not found|未找到泰拉瑞亚纹理|Terraria टेक्सचर नहीं मिले|لم يتم العثور على خامات Terraria|Textures de Terraria introuvables|Terraria টেক্সচার পাওয়া যায়নি|Texturas do Terraria não encontradas
+Usa Crear Atlas para detectar Terraria o elegir la carpeta del juego. Los XNB se leen desde tu instalación.|Use Create Atlas to find Terraria or choose its folder. XNB files are read from your installation.|用创建图集自动查找游戏或选择文件夹。直接读取本机的 XNB 文件。|एटलस बनाएँ से गेम खोजें या फ़ोल्डर चुनें। स्थानीय XNB फ़ाइलें पढ़ी जाएँगी।|استخدم إنشاء أطلس للبحث عن اللعبة أو تحديد مجلدها. تتم قراءة ملفات XNB المحلية.|Utilisez Créer un atlas pour trouver le jeu ou choisir son dossier. Les XNB sont lus sur votre PC.|অ্যাটলাস তৈরি থেকে গেম খুঁজুন বা ফোল্ডার বাছুন। স্থানীয় XNB ফাইল পড়া হবে।|Use Criar Atlas para localizar o jogo ou escolher a pasta. Os XNB são lidos da instalação.
+Ruta habitual de Steam en Windows|Usual Steam path on Windows|常用 Steam 路径|Windows पर Steam पथ|مسار Steam المعتاد|Chemin Steam sous Windows|Windows এ Steam এর পথ|Caminho do Steam no Windows
+Todavía no has modificado ninguna textura en este proyecto.|You haven't edited any textures in this project yet.|此项目中还没有修改过的纹理。|इस प्रोजेक्ट में अभी कोई बदलाव नहीं है।|لم تعدل أي خامة في هذا المشروع بعد|Aucune texture modifiée dans ce projet.|এই প্রকল্পে কোনো টেক্সচার বদলানো হয়নি।|Nenhuma textura modificada neste projeto.
+Ver todas las texturas|View all textures|查看所有纹理|सभी टेक्सचर देखें|عرض كل الخامات|Voir toutes les textures|সব টেক্সচার দেখুন|Ver todas as texturas
+Sin resultados. Prueba otro nombre o filtro.|No matches. Try a different name or filter.|没有结果。请更换名称或筛选条件。|दूसरा नाम या फ़िल्टर आज़माएँ।|لا نتائج. جرب اسما أو مرشحا آخر|Aucun résultat. Essayez un autre filtre.|ফল নেই। অন্য নাম বা ফিল্টার দিন।|Sem resultados. Tente outro nome ou filtro.
+Modificada|Modified|已修改|बदला हुआ|معدلة|Modifiée|পরিবর্তিত|Modificada
+Original|Original|原始|मूल|أصلي|Original|মূল|Original
+Favorita|Favorite|收藏|पसंदीदा|مفضلة|Favorite|প্রিয়|Favorita
+Ver en Atlas|Show in Atlas|在图集中查看|एटलस में देखें|عرض في الأطلس|Voir dans l'atlas|অ্যাটলাসে দেখুন|Ver no Atlas
+Quitar de favoritos|Remove from favorites|取消收藏|पसंदीदा से हटाएँ|إزالة من المفضلة|Retirer des favoris|প্রিয় থেকে সরান|Remover dos favoritos
+Añadir a favoritos|Add to favorites|添加收藏|पसंदीदा बनाएँ|إضافة للمفضلة|Ajouter aux favoris|প্রিয়তে যোগ|Adicionar aos favoritos
+¿Eliminar la modificación?|Delete modification?|删除修改？|बदलाव हटाएँ?|حذف التعديل؟|Supprimer la modification ?|পরিবর্তন মুছবেন?|Excluir modificação?
+Archivo|File|文件|फ़ाइल|ملف|Fichier|ফাইল|Arquivo
+Editar|Edit|编辑|संपादन|تحرير|Édition|সম্পাদনা|Editar
+Sprite|Sprite|精灵|स्प्राइट|رسم|Sprite|স্প্রাইট|Sprite
+Capa|Layer|图层|परत|طبقة|Calque|স্তর|Camada
+Fotograma|Frame|帧|फ़्रेम|إطار|Image|ফ্রেম|Quadro
+Selección|Selection|选择|चयन|تحديد|Sélection|নির্বাচন|Seleção
+Vista|View|视图|दृश्य|عرض|Affichage|দেখুন|Exibir
+Preferencias|Preferences|首选项|प्राथमिकताएँ|التفضيلات|Préférences|পছন্দ|Preferências
+Pegado especial|Paste special|选择性粘贴|विशेष पेस्ट|لصق خاص|Collage spécial|বিশেষ পেস্ট|Colar especial
+Girar|Rotate|旋转|घुमाएँ|تدوير|Rotation|ঘোরান|Girar
+Desplazar|Shift|偏移|खिसकाएँ|إزاحة|Décaler|সরান|Deslocar
+Ajustes|Adjustments|调整|समायोजन|ضبط|Réglages|সমন্বয়|Ajustes
+Efectos|Effects|效果|प्रभाव|تأثيرات|Effets|প্রভাব|Efeitos
+Iconos de la interfaz|Interface icons|界面图标|इंटरफ़ेस आइकन|أيقونات الواجهة|Icônes de l'interface|ইন্টারফেস আইকন|Ícones da interface
+Carpeta de texturas|Texture folder|纹理文件夹|टेक्सचर फ़ोल्डर|مجلد الخامات|Dossier de textures|টেক্সচার ফোল্ডার|Pasta de texturas
+Salir|Exit|退出|बाहर जाएँ|خروج|Quitter|প্রস্থান|Sair
+Tamaño del lienzo|Canvas size|画布大小|कैनवास आकार|حجم اللوحة|Taille du canevas|ক্যানভাসের মাপ|Tamanho da tela
+Distribuciones|Layouts|布局|लेआउट|تخطيطات|Dispositions|বিন্যাস|Layouts
+Paneles|Panels|面板|पैनल|لوحات|Panneaux|প্যানেল|Painéis
+Restablecer paneles|Reset panels|重置面板|पैनल रीसेट करें|إعادة ضبط اللوحات|Réinitialiser les panneaux|প্যানেল রিসেট|Redefinir painéis
+Programa|General|常规|सामान्य|عام|Général|সাধারণ|Geral
+Lienzo|Canvas|画布|कैनवास|اللوحة|Canevas|ক্যানভাস|Tela
+Atajos de teclado|Keyboard shortcuts|快捷键|कीबोर्ड शॉर्टकट|اختصارات المفاتيح|Raccourcis clavier|কীবোর্ড শর্টকাট|Atalhos
+Idioma|Language|语言|भाषा|اللغة|Langue|ভাষা|Idioma
+Ajustar la escala de la interfaz|Adjust interface scale|调整界面缩放|इंटरफ़ेस माप बदलें|تعديل حجم الواجهة|Régler la taille de l'interface|ইন্টারফেসের মাপ বদলান|Ajustar escala da interface
+Escala de la interfaz|Interface scale|界面缩放|इंटरफ़ेस माप|حجم الواجهة|Échelle de l'interface|ইন্টারফেসের মাপ|Escala da interface
+Automática|Automatic|自动|स्वचालित|تلقائي|Automatique|স্বয়ংক্রিয়|Automática
+Amplía la ventana para usar esta escala|Enlarge the window to use this scale|请放大窗口|विंडो बड़ी करें|كبر النافذة لاستخدام هذا الحجم|Agrandissez la fenêtre|উইন্ডো বড় করুন|Aumente a janela
+Escala temporal de {} % para que quepa en la ventana.|Temporarily scaled to {}% to fit the window.|临时缩放至 {}% 以适应窗口。|विंडो के लिए अस्थायी माप {}%|حجم مؤقت {}% ليناسب النافذة|Échelle temporaire de {} % pour cette fenêtre.|উইন্ডোতে সাময়িক মাপ {}%|Escala temporária de {}% para caber na janela.
+Tamaño del pincel|Brush size|画笔大小|ब्रश आकार|حجم الفرشاة|Taille du pinceau|ব্রাশের মাপ|Tamanho do pincel
+Previsualizar el color del lápiz|Preview pencil color|预览铅笔颜色|पेंसिल का रंग दिखाएँ|معاينة لون القلم|Aperçu de la couleur du crayon|পেন্সিলের রং দেখান|Prévia da cor do lápis
+Mostrar rejilla al abrir una textura|Show grid when opening a texture|打开纹理时显示网格|खोलते समय ग्रिड दिखाएँ|عرض الشبكة عند الفتح|Afficher la grille à l'ouverture|খোলার সময় গ্রিড দেখান|Mostrar grade ao abrir
+Fondo de transparencia|Transparency background|透明背景|पारदर्शी पृष्ठभूमि|خلفية الشفافية|Fond de transparence|স্বচ্ছ পটভূমি|Fundo transparente
+Restablecer lienzo|Reset canvas|重置画布|कैनवास रीसेट करें|إعادة ضبط اللوحة|Réinitialiser le canevas|ক্যানভাস রিসেট|Redefinir tela
+Elige una acción y pulsa las teclas. Esc cancela la captura.|Choose an action and press the keys. Esc cancels.|选择操作并按键。按 Esc 取消。|क्रिया चुनकर कुंजी दबाएँ। Esc से रद्द करें।|اختر إجراء واضغط المفاتيح. للإلغاء اضغط Esc|Choisissez une action puis les touches. Échap annule.|কাজ বেছে কী চাপুন। Esc দিয়ে বাতিল করুন।|Escolha uma ação e pressione as teclas. Esc cancela.
+Ctrl+N crea una capa en el editor y un proyecto en Home o en el explorador.|Ctrl+N creates a layer in the editor and a project elsewhere.|Ctrl+N 在编辑器中新建图层，在其他页面新建项目。|Ctrl+N से संपादक में परत और बाहर प्रोजेक्ट बनाएँ।|ينشئ Ctrl+N طبقة في المحرر ومشروعا خارجه|Ctrl+N crée un calque dans l'éditeur et un projet ailleurs.|Ctrl+N এডিটরে স্তর ও বাইরে প্রকল্প তৈরি করে।|Ctrl+N cria uma camada no editor e um projeto fora dele.
+Pulsa una tecla|Press a key|请按键|कुंजी दबाएँ|اضغط مفتاحا|Appuyez sur une touche|কী চাপুন|Pressione uma tecla
+Restablecer atajos|Reset shortcuts|重置快捷键|शॉर्टकट रीसेट करें|إعادة ضبط الاختصارات|Réinitialiser les raccourcis|শর্টকাট রিসেট|Redefinir atalhos
+Pantalla completa ahora|Full screen now|当前全屏|अभी पूर्ण स्क्रीन|ملء الشاشة الآن|Plein écran maintenant|এখন পূর্ণ পর্দা|Tela cheia agora
+Ventana al iniciar TerraSprite|Window at startup|启动时窗口|आरंभ में विंडो|النافذة عند البدء|Fenêtre au démarrage|শুরুতে উইন্ডো|Janela ao iniciar
+Normal|Normal|普通|सामान्य|عادية|Normale|স্বাভাবিক|Normal
+Maximizada|Maximized|最大化|अधिकतम|مكبرة|Agrandie|সর্বাধিক|Maximizada
+Pantalla completa|Full screen|全屏|पूर्ण स्क्रीन|ملء الشاشة|Plein écran|পূর্ণ পর্দা|Tela cheia
+Claro|Light|浅色|हल्का|فاتح|Clair|হালকা|Claro
+Azul noche|Midnight|深蓝|गहरा नीला|أزرق داكن|Bleu nuit|গাঢ় নীল|Azul noite
+Violeta|Violet|紫色|बैंगनी|بنفسجي|Violet|বেগুনি|Violeta
+Bosque|Forest|森林|वन|غابة|Forêt|বন|Floresta
+Contraste automático de texto e iconos|Automatic text and icon contrast|文字和图标自动对比度|पाठ और आइकन का स्वतः कंट्रास्ट|تباين تلقائي للنص والأيقونات|Contraste auto du texte et des icônes|লেখা ও আইকনের স্বয়ংক্রিয় কনট্রাস্ট|Contraste automático de texto e ícones
+Fondo|Background|背景|पृष्ठभूमि|خلفية|Fond|পটভূমি|Fundo
+Contenedores|Containers|容器|कंटेनर|حاويات|Conteneurs|ধারক|Contêineres
+Al pasar el ratón|Hover|悬停|होवर|عند المرور|Survol|হোভার|Ao passar o mouse
+¿Restablecer los atajos?|Reset shortcuts?|重置快捷键？|शॉर्टकट रीसेट करें?|إعادة ضبط الاختصارات؟|Réinitialiser les raccourcis ?|শর্টকাট রিসেট করবেন?|Redefinir atalhos?
+Se sustituirán todas las asignaciones por las predeterminadas. Guarda las preferencias para conservar el cambio.|All shortcuts will return to their defaults. Save preferences to keep this change.|将恢复默认快捷键。保存首选项以保留更改。|मूल शॉर्टकट लौटेंगे। बदलाव रखने के लिए सहेजें।|ستعود الاختصارات الافتراضية. احفظ التفضيلات لتثبيت التغيير|Les raccourcis par défaut seront rétablis. Enregistrez vos préférences pour confirmer.|ডিফল্ট শর্টকাট ফিরবে। পরিবর্তন রাখতে সংরক্ষণ করুন।|Os atalhos padrão serão restaurados. Salve as preferências para manter a alteração.
+Lápiz|Pencil|铅笔|पेंसिल|قلم|Crayon|পেন্সিল|Lápis
+Borrador|Eraser|橡皮擦|रबड़|ممحاة|Gomme|রাবার|Borracha
+Relleno|Bucket|油漆桶|बाल्टी|دلو|Pot de peinture|বালতি|Balde
+Gotero|Eyedropper|吸管|रंग चुनें|قطارة|Pipette|রং তুলুন|Conta-gotas
+Deshacer|Undo|撤销|पूर्ववत|تراجع|Annuler|পূর্বাবস্থা|Desfazer
+Rehacer|Redo|重做|फिर करें|إعادة|Rétablir|আবার করুন|Refazer
+Ajustar al lienzo|Fit canvas|适应画布|कैनवास फिट करें|ملاءمة اللوحة|Ajuster le canevas|ক্যানভাস মানান|Ajustar tela
+Anterior|Previous|上一个|पिछला|السابق|Précédent|আগের|Anterior
+Siguiente|Next|下一个|अगला|التالي|Suivant|পরের|Próximo
+Reproducir / Pausar|Play / Pause|播放或暂停|चलाएँ या रोकें|تشغيل أو إيقاف|Lecture / Pause|চালান বা থামান|Reproduzir / Pausar
+Rejilla|Grid|网格|ग्रिड|شبكة|Grille|গ্রিড|Grade
+Ver original|View original|查看原图|मूल देखें|عرض الأصل|Voir l'original|মূল দেখুন|Ver original
+Cambiar pincel 1×1 / 2×2|Toggle brush 1×1 / 2×2|切换画笔 1×1 / 2×2|ब्रश बदलें 1×1 / 2×2|تبديل الفرشاة 1×1 / 2×2|Alterner 1×1 / 2×2|ব্রাশ বদলান 1×1 / 2×2|Alternar 1×1 / 2×2
+Copiar|Copy|复制|कॉपी करें|نسخ|Copier|কপি|Copiar
+Pegar|Paste|粘贴|पेस्ट करें|لصق|Coller|পেস্ট|Colar
+Cerrar textura|Close texture|关闭纹理|टेक्सचर बंद करें|إغلاق الخامة|Fermer la texture|টেক্সচার বন্ধ|Fechar textura
+Selección rectangular|Rectangular selection|矩形选区|आयत चयन|تحديد مستطيل|Sélection rectangulaire|আয়তাকার নির্বাচন|Seleção retangular
+Lazo|Lasso|套索|लासो|تحديد حر|Lasso|ল্যাসো|Laço
+Varita mágica|Magic wand|魔棒|जादुई छड़ी|عصا سحرية|Baguette magique|জাদুদণ্ড|Varinha mágica
+Transformar|Transform|变换|रूप बदलें|تحويل|Transformer|রূপান্তর|Transformar
+Línea|Line|直线|रेखा|خط|Ligne|রেখা|Linha
+Rectángulo|Rectangle|矩形|आयत|مستطيل|Rectangle|আয়তক্ষেত্র|Retângulo
+Círculo / elipse|Circle / ellipse|圆形或椭圆|वृत्त या दीर्घवृत्त|دائرة أو قطع ناقص|Cercle / ellipse|বৃত্ত বা উপবৃত্ত|Círculo / elipse
+Quitar selección|Deselect|取消选择|चयन हटाएँ|إلغاء التحديد|Désélectionner|নির্বাচন বাতিল|Desmarcar
+Borrar selección|Delete selection|删除选区|चयन मिटाएँ|حذف التحديد|Effacer la sélection|নির্বাচন মুছুন|Excluir seleção
+Cortar|Cut|剪切|काटें|قص|Couper|কাটুন|Recortar
+Copiar combinado|Copy merged|合并复制|मिलाकर कॉपी करें|نسخ مدمج|Copier avec fusion|একত্রে কপি|Copiar mesclado
+Pegar en nueva capa|Paste as new layer|粘贴到新图层|नई परत पर पेस्ट करें|لصق في طبقة جديدة|Coller sur un calque|নতুন স্তরে পেস্ট|Colar em nova camada
+Rellenar|Fill|填充|भरें|تعبئة|Remplir|ভরুন|Preencher
+Contornear|Stroke|描边|किनारा बनाएँ|تخطيط|Contour|সীমানা|Contornar
+Voltear horizontalmente|Flip horizontal|水平翻转|क्षैतिज पलटें|قلب أفقي|Miroir horizontal|অনুভূমিক উল্টান|Virar horizontalmente
+Voltear verticalmente|Flip vertical|垂直翻转|लंबवत पलटें|قلب عمودي|Miroir vertical|উল্লম্ব উল্টান|Virar verticalmente
+Transformar selección|Transform selection|变换选区|चयन बदलें|تحويل التحديد|Transformer la sélection|নির্বাচন রূপান্তর|Transformar seleção
+Nuevo pincel|New brush|新建画笔|नया ब्रश|فرشاة جديدة|Nouveau pinceau|নতুন ব্রাশ|Novo pincel
+Nuevo sprite de la selección|New sprite from selection|从选区新建精灵|चयन से स्प्राइट बनाएँ|رسم جديد من التحديد|Sprite depuis la sélection|নির্বাচন থেকে স্প্রাইট|Sprite da seleção
+Reemplazar color|Replace color|替换颜色|रंग बदलें|استبدال اللون|Remplacer la couleur|রং বদলান|Substituir cor
+Invertir colores|Invert colors|反相|रंग उलटें|عكس الألوان|Inverser les couleurs|রং উল্টান|Inverter cores
+Insertar texto|Insert text|插入文本|पाठ जोड़ें|إدراج نص|Insérer du texte|লেখা যোগ|Inserir texto
+Seleccionar todo|Select all|全选|सब चुनें|تحديد الكل|Tout sélectionner|সব নির্বাচন|Selecionar tudo
+Invertir selección|Invert selection|反选|चयन उलटें|عكس التحديد|Inverser la sélection|নির্বাচন উল্টান|Inverter seleção
+Nueva capa|New layer|新建图层|नई परत|طبقة جديدة|Nouveau calque|নতুন স্তর|Nova camada
+Duplicar capa|Duplicate layer|复制图层|परत की प्रतिलिपि|تكرار الطبقة|Dupliquer le calque|স্তরের প্রতিলিপি|Duplicar camada
+Historial de deshacer|Undo history|历史记录|इतिहास|سجل التراجع|Historique|ইতিহাস|Histórico
+Girar 90° a la derecha|Rotate 90° right|向右旋转 90°|दाएँ 90° घुमाएँ|تدوير يمينا 90°|90° à droite|ডানে 90° ঘোরান|Girar 90° à direita
+Girar 90° a la izquierda|Rotate 90° left|向左旋转 90°|बाएँ 90° घुमाएँ|تدوير يسارا 90°|90° à gauche|বামে 90° ঘোরান|Girar 90° à esquerda
+Girar 180°|Rotate 180°|旋转 180°|180° घुमाएँ|تدوير 180°|Rotation de 180°|180° ঘোরান|Girar 180°
+Desplazar a la izquierda|Shift left|向左移动|बाएँ खिसकाएँ|إزاحة لليسار|Vers la gauche|বামে সরান|Mover à esquerda
+Desplazar a la derecha|Shift right|向右移动|दाएँ खिसकाएँ|إزاحة لليمين|Vers la droite|ডানে সরান|Mover à direita
+Desplazar arriba|Shift up|向上移动|ऊपर खिसकाएँ|إزاحة لأعلى|Vers le haut|উপরে সরান|Mover para cima
+Desplazar abajo|Shift down|向下移动|नीचे खिसकाएँ|إزاحة لأسفل|Vers le bas|নিচে সরান|Mover para baixo
+Escala de grises|Grayscale|灰度|धूसर|تدرج رمادي|Niveaux de gris|ধূসর|Tons de cinza
+Aclarar|Lighten|变亮|हल्का करें|تفتيح|Éclaircir|হালকা করুন|Clarear
+Oscurecer|Darken|变暗|गहरा करें|تغميق|Assombrir|গাঢ় করুন|Escurecer
+Silueta|Silhouette|剪影|छाया|ظل|Silhouette|ছায়া|Silhueta
+Eliminar capa|Delete layer|删除图层|परत हटाएँ|حذف الطبقة|Supprimer le calque|স্তর মুছুন|Excluir camada
+Subir capa|Raise layer|上移图层|परत ऊपर|رفع الطبقة|Monter le calque|স্তর উপরে|Subir camada
+Bajar capa|Lower layer|下移图层|परत नीचे|خفض الطبقة|Descendre le calque|স্তর নিচে|Descer camada
+Mostrar capa|Show layer|显示图层|परत दिखाएँ|إظهار الطبقة|Afficher le calque|স্তর দেখান|Mostrar camada
+Bloquear capa|Lock layer|锁定图层|परत लॉक करें|قفل الطبقة|Verrouiller le calque|স্তর লক|Bloquear camada
+Ocultar capa|Hide layer|隐藏图层|परत छिपाएँ|إخفاء الطبقة|Masquer le calque|স্তর লুকান|Ocultar camada
+Desbloquear capa|Unlock layer|解锁图层|परत खोलें|فتح الطبقة|Déverrouiller|লক খুলুন|Desbloquear camada
+Primer fotograma|First frame|第一帧|पहला फ़्रेम|الإطار الأول|Première image|প্রথম ফ্রেম|Primeiro quadro
+Último fotograma|Last frame|最后一帧|अंतिम फ़्रेम|الإطار الأخير|Dernière image|শেষ ফ্রেম|Último quadro
+Detectar fotogramas|Detect frames|检测帧|फ़्रेम खोजें|كشف الإطارات|Détecter les images|ফ্রেম খুঁজুন|Detectar quadros
+Ver hoja completa|View full sheet|查看整图|पूरी शीट देखें|عرض الورقة كاملة|Voir la planche|পুরো শিট দেখুন|Ver folha inteira
+Simetría izquierda y derecha|Left-right symmetry|左右对称|दाएँ बाएँ सममिति|تناظر يمين ويسار|Symétrie gauche-droite|ডান বাম প্রতিসাম্য|Simetria esquerda-direita
+Simetría arriba y abajo|Top-bottom symmetry|上下对称|ऊपर नीचे सममिति|تناظر أعلى وأسفل|Symétrie haut-bas|উপর নিচ প্রতিসাম্য|Simetria superior-inferior
+Centrar ejes de simetría|Center symmetry axes|对称轴居中|सममिति अक्ष केंद्रित करें|توسيط محاور التناظر|Centrer les axes|অক্ষ কেন্দ্রে আনুন|Centralizar eixos
+Pincel de una celda|Single-cell brush|单格画笔|एक खाने का ब्रश|فرشاة خلية واحدة|Pinceau à une case|এক ঘরের ব্রাশ|Pincel de uma célula
+Seleccionar píxeles opacos|Select opaque pixels|选择不透明像素|अपारदर्शी पिक्सेल चुनें|تحديد البكسلات المعتمة|Sélectionner les pixels opaques|অস্বচ্ছ পিক্সেল বাছুন|Selecionar pixels opacos
+Brillo/Contraste|Brightness/Contrast|亮度和对比度|चमक और कंट्रास्ट|السطوع والتباين|Luminosité/Contraste|উজ্জ্বলতা ও কনট্রাস্ট|Brilho/Contraste
+Tono/Saturación|Hue/Saturation|色相和饱和度|वर्ण और संतृप्ति|الصبغة والتشبع|Teinte/Saturation|বর্ণ ও সম্পৃক্তি|Matiz/Saturação
+Curva de color|Color curve|颜色曲线|रंग वक्र|منحنى اللون|Courbe de couleur|রঙের বক্ররেখা|Curva de cor
+Reemplazar selección|Replace selection|替换选区|चयन बदलें|استبدال التحديد|Remplacer la sélection|নির্বাচন বদলান|Substituir seleção
+Añadir a la selección|Add to selection|添加选区|चयन में जोड़ें|إضافة للتحديد|Ajouter à la sélection|নির্বাচনে যোগ|Adicionar à seleção
+Sustraer de la selección|Subtract from selection|减去选区|चयन से घटाएँ|طرح من التحديد|Soustraire de la sélection|নির্বাচন থেকে বাদ|Subtrair da seleção
+Intersecar selección|Intersect selection|交叉选区|साझा चयन|تقاطع التحديد|Intersection|ছেদ|Interseção
+Propiedades de la capa|Layer properties|图层属性|परत गुण|خصائص الطبقة|Propriétés du calque|স্তরের বৈশিষ্ট্য|Propriedades da camada
+Mano|Hand|抓手|हाथ|يد|Main|হাত|Mão
+Rehacer (alternativo)|Redo (alternate)|重做（备用）|फिर करें (वैकल्पिक)|إعادة بديلة|Rétablir (autre)|আবার করুন (বিকল্প)|Refazer (alternativo)
+Nombre|Name|名称|नाम|اسم|Nom|নাম|Nome
+Opacidad|Opacity|不透明度|अपारदर्शिता|عتامة|Opacité|অস্বচ্ছতা|Opacidade
+Inicio del historial|Initial state|初始状态|आरंभ|البداية|État initial|শুরু|Estado inicial
+De|From|从|से|من|De|থেকে|De
+A|To|到|तक|إلى|À|পর্যন্ত|Para
+Reemplazar|Replace|替换|बदलें|استبدال|Remplacer|বদলান|Substituir
+Texto|Text|文本|पाठ|نص|Texte|লেখা|Texto
+Tamaño|Size|大小|आकार|حجم|Taille|মাপ|Tamanho
+Insertar|Insert|插入|जोड़ें|إدراج|Insérer|যোগ|Inserir
+Herramientas|Tools|工具|उपकरण|أدوات|Outils|সরঞ্জাম|Ferramentas
+Paleta|Palette|调色板|पैलेट|لوحة الألوان|Palette|প্যালেট|Paleta
+Color|Color|颜色|रंग|لون|Couleur|রং|Cor
+Capas|Layers|图层|परतें|طبقات|Calques|স্তর|Camadas
+Vista previa|Preview|预览|पूर्वावलोकन|معاينة|Aperçu|প্রাকদর্শন|Prévia
+Línea de tiempo|Timeline|时间轴|समयरेखा|الخط الزمني|Chronologie|সময়রেখা|Linha do tempo
+Mostrar miniaturas de capas|Show layer thumbnails|显示图层缩略图|परत थंबनेल दिखाएँ|عرض المصغرات|Afficher les miniatures|থাম্বনেল দেখান|Mostrar miniaturas
+Ocultar miniaturas de capas|Hide layer thumbnails|隐藏图层缩略图|परत थंबनेल छिपाएँ|إخفاء المصغرات|Masquer les miniatures|থাম্বনেল লুকান|Ocultar miniaturas
+Izquierda|Left|左|बाएँ|يسار|Gauche|বাম|Esquerda
+Derecha|Right|右|दाएँ|يمين|Droite|ডান|Direita
+Exterior izquierda|Outer left|最左侧|बाहर बाएँ|أقصى اليسار|Bord gauche|বাইরে বাম|Extremo esquerdo
+Exterior derecha|Outer right|最右侧|बाहर दाएँ|أقصى اليمين|Bord droit|বাইরে ডান|Extremo direito
+Arriba|Top|上|ऊपर|أعلى|Haut|উপরে|Acima
+Abajo|Bottom|下|नीचे|أسفل|Bas|নিচে|Abaixo
+Flotante|Floating|浮动|तैरता|عائم|Flottant|ভাসমান|Flutuante
+Brillo|Brightness|亮度|चमक|سطوع|Luminosité|উজ্জ্বলতা|Brilho
+Contraste|Contrast|对比度|कंट्रास्ट|تباين|Contraste|কনট্রাস্ট|Contraste
+Tono|Hue|色相|वर्ण|صبغة|Teinte|বর্ণ|Matiz
+Saturación|Saturation|饱和度|संतृप्ति|تشبع|Saturation|সম্পৃক্তি|Saturação
+Luminosidad|Lightness|明度|चमकीलापन|إضاءة|Clarté|আলো|Luminosidade
+Rojo|Red|红|लाल|أحمر|Rouge|লাল|Vermelho
+Verde|Green|绿|हरा|أخضر|Vert|সবুজ|Verde
+Azul|Blue|蓝|नीला|أزرق|Bleu|নীল|Azul
+Valor|Value|明度|मान|قيمة|Valeur|মান|Valor
+Capa activa|Active layer|当前图层|सक्रिय परत|الطبقة النشطة|Calque actif|সক্রিয় স্তর|Camada ativa
+Selección activa|Active selection|当前选区|सक्रिय चयन|التحديد النشط|Sélection active|সক্রিয় নির্বাচন|Seleção ativa
+Entrada|Input|输入|इनपुट|إدخال|Entrée|ইনপুট|Entrada
+Salida|Output|输出|आउटपुट|إخراج|Sortie|আউটপুট|Saída
+Contiguo|Contiguous|连续|सन्निहित|متصل|Contigu|সংলগ্ন|Contíguo
+Tolerancia|Tolerance|容差|सहनशीलता|تفاوت|Tolérance|সহনশীলতা|Tolerância
+Fotogramas|Frames|帧|फ़्रेम|إطارات|Images|ফ্রেম|Quadros
+Alfa|Alpha|透明度|अल्फ़ा|ألفا|Alpha|আলফা|Alfa
+Izq.|Left|左|बाएँ|يسار|G.|বাম|Esq.
+Der.|Right|右|दाएँ|يمين|D.|ডান|Dir.
+Cuadrado|Square|正方形|वर्ग|مربع|Carré|বর্গ|Quadrado
+Círculo|Circle|圆形|वृत्त|دائرة|Cercle|বৃত্ত|Círculo
+Viendo original   ×|Viewing original   ×|正在查看原图   ×|मूल दृश्य   ×|عرض الأصل   ×|Vue originale   ×|মূল দৃশ্য   ×|Vendo original   ×
+Capa oculta y bloqueada|Layer hidden and locked|图层已隐藏并锁定|परत छिपी और लॉक है|الطبقة مخفية ومقفلة|Calque masqué et verrouillé|স্তর লুকানো ও লক করা|Camada oculta e bloqueada
+Capa oculta|Layer hidden|图层已隐藏|छिपी परत|الطبقة مخفية|Calque masqué|লুকানো স্তর|Camada oculta
+Capa bloqueada|Layer locked|图层已锁定|परत लॉक है|الطبقة مقفلة|Calque verrouillé|লক করা স্তর|Camada bloqueada
+Volver a la edición|Back to editing|返回编辑|संपादन पर लौटें|العودة للتحرير|Reprendre l'édition|সম্পাদনায় ফিরুন|Voltar à edição
+Pinceles guardados|Saved brushes|已保存画笔|सहेजे ब्रश|فرش محفوظة|Pinceaux enregistrés|সংরক্ষিত ব্রাশ|Pincéis salvos
+¿Eliminar este pincel?|Delete this brush?|删除此画笔？|ब्रश हटाएँ?|حذف الفرشاة؟|Supprimer ce pinceau ?|ব্রাশ মুছবেন?|Excluir este pincel?
+Se quitará de todos los proyectos.|It will be removed from all projects.|将从所有项目中移除。|सभी प्रोजेक्ट से हटेगा।|ستحذف من كل المشاريع|Il sera retiré de tous les projets.|সব প্রকল্প থেকে মুছবে।|Será removido de todos os projetos.
+Punta cuadrada|Square tip|方形笔尖|वर्गाकार नोक|رأس مربع|Pointe carrée|বর্গাকার মাথা|Ponta quadrada
+Punta circular · Se distingue a partir de 3 celdas|Round tip · visible from 3 cells|圆形笔尖 · 至少 3 格|गोल नोक · कम से कम 3 खाने|رأس دائري من 3 خلايا|Pointe ronde dès 3 cases|গোল মাথা · অন্তত 3 ঘর|Ponta redonda a partir de 3 células
+Pinceles guardados · Clic derecho para eliminar|Saved brushes · Right-click to delete|已保存画笔 · 右键删除|सहेजे ब्रश · दाएँ क्लिक से हटाएँ|فرش محفوظة · انقر باليمين للحذف|Pinceaux · Clic droit pour supprimer|ব্রাশ · ডান ক্লিকে মুছুন|Pincéis · Clique direito para excluir
+Selecciona una zona y crea una punta con el atajo.|Select an area and use the shortcut to create a brush.|选中区域后用快捷键创建画笔。|क्षेत्र चुनकर शॉर्टकट से ब्रश बनाएँ।|حدد منطقة واستخدم الاختصار لإنشاء فرشاة|Sélectionnez une zone puis utilisez le raccourci.|অংশ বেছে শর্টকাট দিয়ে ব্রাশ বানান।|Selecione uma área e use o atalho.
+Recargar PNG|Reload PNGs|重载 PNG|PNG फिर लोड करें|إعادة تحميل PNG|Recharger les PNG|PNG আবার লোড|Recarregar PNG
+Menús|Menus|菜单|मेनू|قوائم|Menus|মেনু|Menus
+Controles|Controls|控件|नियंत्रण|عناصر التحكم|Commandes|নিয়ন্ত্রণ|Controles
+Home y ventana|Home and window|主页和窗口|होम और विंडो|الرئيسية والنافذة|Accueil et fenêtre|হোম ও উইন্ডো|Início e janela
+Rectángulo relleno|Filled rectangle|实心矩形|भरा आयत|مستطيل ممتلئ|Rectangle plein|ভরা আয়তক্ষেত্র|Retângulo cheio
+Elipse rellena|Filled ellipse|实心椭圆|भरा दीर्घवृत्त|قطع ناقص ممتلئ|Ellipse pleine|ভরা উপবৃত্ত|Elipse cheia
+Girar izq.|Rotate left|左转|बाएँ घुमाएँ|تدوير لليسار|Tourner à gauche|বামে ঘোরান|Girar à esquerda
+Girar der.|Rotate right|右转|दाएँ घुमाएँ|تدوير لليمين|Tourner à droite|ডানে ঘোরান|Girar à direita
+Voltear H|Flip H|水平翻转|क्षैतिज पलटें|قلب أفقي|Miroir H|অনুভূমিক উল্টান|Inverter H
+Voltear V|Flip V|垂直翻转|लंबवत पलटें|قلب عمودي|Miroir V|উল্লম্ব উল্টান|Inverter V
+Crear pincel|Create brush|创建画笔|ब्रश बनाएँ|إنشاء فرشاة|Créer un pinceau|ব্রাশ তৈরি|Criar pincel
+Arrastrar|Drag|拖动|खींचें|سحب|Glisser|টানুন|Arrastar
+Deseleccionar|Deselect|取消选择|चयन हटाएँ|إلغاء التحديد|Désélectionner|নির্বাচন বাতিল|Desmarcar
+Añadir|Add|添加|जोड़ें|إضافة|Ajouter|যোগ|Adicionar
+Sustraer|Subtract|减去|घटाएँ|طرح|Soustraire|বাদ|Subtrair
+Intersecar|Intersect|交集|प्रतिच्छेद|تقاطع|Intersection|ছেদ|Interseção
+Simetría X|X symmetry|X 对称|X सममिति|تناظر X|Symétrie X|X প্রতিসাম্য|Simetria X
+Simetría Y|Y symmetry|Y 对称|Y सममिति|تناظر Y|Symétrie Y|Y প্রতিসাম্য|Simetria Y
+Opciones de simetría|Symmetry options|对称选项|सममिति विकल्प|خيارات التناظر|Options de symétrie|প্রতিসাম্য বিকল্প|Opções de simetria
+Centrar ambos ejes|Center both axes|两轴居中|दोनों अक्ष केंद्रित करें|توسيط المحورين|Centrer les deux axes|দুই অক্ষ কেন্দ্রে|Centralizar eixos
+Centrar eje vertical|Center vertical axis|垂直轴居中|लंबवत अक्ष केंद्रित करें|توسيط المحور العمودي|Centrer l'axe vertical|উল্লম্ব অক্ষ কেন্দ্রে|Centralizar eixo vertical
+Centrar eje horizontal|Center horizontal axis|水平轴居中|क्षैतिज अक्ष केंद्रित करें|توسيط المحور الأفقي|Centrer l'axe horizontal|অনুভূমিক অক্ষ কেন্দ্রে|Centralizar eixo horizontal
+Cuadrícula|Grid|网格|ग्रिड|شبكة|Grille|গ্রিড|Grade
+Lista|List|列表|सूची|قائمة|Liste|তালিকা|Lista
+Gestionar paletas|Manage palettes|管理调色板|पैलेट प्रबंधन|إدارة لوحات الألوان|Gérer les palettes|প্যালেট পরিচালনা|Gerenciar paletas
+Paleta vacía|Empty palette|空调色板|खाली पैलेट|لوحة فارغة|Palette vide|খালি প্যালেট|Paleta vazia
+Generar desde la textura|Generate from texture|从纹理生成|टेक्सचर से बनाएँ|إنشاء من الخامة|Créer depuis la texture|টেক্সচার থেকে তৈরি|Gerar da textura
+Importar paleta|Import palette|导入调色板|पैलेट आयात|استيراد لوحة|Importer une palette|প্যালেট আমদানি|Importar paleta
+Modificar color|Edit color|编辑颜色|रंग बदलें|تعديل اللون|Modifier la couleur|রং সম্পাদনা|Editar cor
+Eliminar color|Delete color|删除颜色|रंग हटाएँ|حذف اللون|Supprimer la couleur|রং মুছুন|Excluir cor
+Asignar al color secundario|Set secondary color|设为副色|द्वितीय रंग बनाएँ|تعيين اللون الثانوي|Couleur secondaire|গৌণ রং করুন|Definir cor secundária
+Asignar al color principal|Set primary color|设为主色|मुख्य रंग बनाएँ|تعيين اللون الأساسي|Couleur principale|প্রধান রং করুন|Definir cor principal
+Color principal|Primary color|主色|मुख्य रंग|اللون الأساسي|Couleur principale|প্রধান রং|Cor principal
+Color secundario|Secondary color|副色|द्वितीय रंग|اللون الثانوي|Couleur secondaire|গৌণ রং|Cor secundária
+Antes|Before|之前|पहले|قبل|Avant|আগে|Antes
+Después|After|之后|बाद|بعد|Après|পরে|Depois
+Principal|Primary|主|मुख्य|أساسي|Principale|প্রধান|Principal
+Secundario|Secondary|副|द्वितीय|ثانوي|Secondaire|গৌণ|Secundário
+Añadir a la paleta|Add to palette|加入调色板|पैलेट में जोड़ें|إضافة للوحة|Ajouter à la palette|প্যালেটে যোগ|Adicionar à paleta
+Invertir color|Invert color|反色|रंग उलटें|عكس اللون|Inverser la couleur|রং উল্টান|Inverter cor
+Volver transparente|Make transparent|设为透明|पारदर्शी करें|جعل شفاف|Rendre transparent|স্বচ্ছ করুন|Tornar transparente
+Intercambiar|Swap|交换|अदला बदली|تبديل|Échanger|অদলবদল|Trocar
+Nueva paleta|New palette|新建调色板|नया पैलेट|لوحة جديدة|Nouvelle palette|নতুন প্যালেট|Nova paleta
+Renombrar paleta|Rename palette|重命名调色板|पैलेट का नाम बदलें|تسمية اللوحة|Renommer la palette|প্যালেটের নাম বদলান|Renomear paleta
+Duplicar paleta|Duplicate palette|复制调色板|पैलेट की प्रतिलिपि|تكرار اللوحة|Dupliquer la palette|প্যালেট কপি|Duplicar paleta
+Eliminar paleta|Delete palette|删除调色板|पैलेट हटाएँ|حذف اللوحة|Supprimer la palette|প্যালেট মুছুন|Excluir paleta
+Exportar paleta|Export palette|导出调色板|पैलेट निर्यात|تصدير اللوحة|Exporter la palette|প্যালেট রপ্তানি|Exportar paleta
+PNG · Tira de colores|PNG · Color strip|PNG · 色带|PNG · रंग पट्टी|PNG · شريط الألوان|PNG · Bande de couleurs|PNG · রঙের ফিতা|PNG · Faixa de cores
+HEX · Hexadecimal|HEX · Hexadecimal|HEX · 十六进制|HEX · हेक्स|HEX · سداسي عشري|HEX · Hexadécimal|HEX · হেক্স|HEX · Hexadecimal
+GPL · RGB sin alfa|GPL · RGB without alpha|GPL · 无透明度|GPL · बिना अल्फ़ा|GPL · دون ألفا|GPL · RGB sans alpha|GPL · আলফা ছাড়া|GPL · RGB sem alfa
+¿Eliminar «{}» y sus {} colores?|Delete «{}» and its {} colors?|删除「{}」和其中的 {} 种颜色？|«{}» और उसके {} रंग हटाएँ?|حذف «{}» مع ألوانها وعددها {}؟|Supprimer «{}» et ses {} couleurs ?|«{}» ও তার {}টি রং মুছবেন?|Excluir «{}» e suas {} cores?
+El proyecto quedará con una paleta vacía.|The project will have an empty palette.|项目将使用空调色板。|पैलेट खाली होगा।|ستبقى لوحة فارغة|La palette sera vide.|প্যালেট খালি হবে।|A paleta ficará vazia.
+Sí, eliminar|Yes, delete|确认删除|हाँ, हटाएँ|نعم احذف|Oui, supprimer|হ্যাঁ মুছুন|Sim, excluir
+Escribe un nombre.|Enter a name.|请输入名称。|नाम लिखें।|أدخل اسما|Entrez un nom.|নাম লিখুন।|Digite um nome.
+Ya existe una paleta con ese nombre.|Palette name in use.|调色板名称已存在。|पैलेट नाम पहले से है।|اسم اللوحة مستخدم|Ce nom est déjà pris.|এই নাম ব্যবহৃত।|Nome de paleta em uso.
+Crear|Create|创建|बनाएँ|إنشاء|Créer|তৈরি|Criar
+Paleta de la textura|Texture palette|纹理调色板|टेक्सचर पैलेट|لوحة الخامة|Palette de la texture|টেক্সচার প্যালেট|Paleta da textura
+Paletas|Palettes|调色板|पैलेट|لوحات الألوان|Palettes|প্যালেট|Paletas
+Añadir nuevos|Append new|添加新颜色|नए जोड़ें|إضافة جديدة|Ajouter les nouvelles|নতুন যোগ|Adicionar novas
+Guardar como|Save as|另存为|इस रूप में सहेजें|حفظ باسم|Enregistrer sous|নামে সংরক্ষণ|Salvar como
+Renombrar distribución|Rename layout|重命名布局|लेआउट नाम बदलें|تسمية التخطيط|Renommer la disposition|বিন্যাসের নাম বদলান|Renomear layout
+Actualizar distribución|Update layout|更新布局|लेआउट अपडेट करें|تحديث التخطيط|Actualiser la disposition|বিন্যাস হালনাগাদ|Atualizar layout
+Guardar distribución|Save layout|保存布局|लेआउट सहेजें|حفظ التخطيط|Enregistrer la disposition|বিন্যাস সংরক্ষণ|Salvar layout
+Nombre de la distribución|Layout name|布局名称|लेआउट नाम|اسم التخطيط|Nom de la disposition|বিন্যাসের নাম|Nome do layout
+Ya existe una distribución con ese nombre.|Layout name in use.|布局名称已存在。|नाम पहले से है।|اسم التخطيط مستخدم|Ce nom est déjà pris.|নাম ব্যবহৃত।|Nome já em uso.
+Elige un nombre distinto para la distribución.|Choose a different name.|请选择其他名称。|दूसरा नाम दें।|اختر اسما آخر|Choisissez un autre nom.|অন্য নাম দিন।|Escolha outro nome.
+Ancho|Width|宽|चौड़ाई|عرض|Largeur|প্রস্থ|Largura
+Alto|Height|高|ऊँचाई|ارتفاع|Hauteur|উচ্চতা|Altura
+Anclaje del dibujo|Image anchor|图像锚点|चित्र आधार|مرساة الرسم|Ancrage du dessin|ছবির অবস্থান|Âncora do desenho
+Se recortará lo que quede fuera del lienzo.|Content outside the canvas will be cropped.|将裁剪画布外的部分。|बाहरी हिस्सा कटेगा।|سيقص ما خارج اللوحة|Le contenu extérieur sera rogné.|বাইরের অংশ কাটা হবে।|O conteúdo externo será cortado.
+El espacio nuevo será transparente.|New space will be transparent.|新增部分将透明。|नई जगह पारदर्शी होगी।|المساحة الجديدة شفافة|Le nouvel espace sera transparent.|নতুন স্থান স্বচ্ছ হবে।|A nova área será transparente.
+Conserva la escala de los píxeles en todas las capas.|Preserves pixel size on all layers.|保留所有图层的像素大小。|सभी परतों पर पिक्सेल आकार वही रहेगा।|يحفظ حجم البكسل في كل الطبقات|Conserve la taille des pixels.|পিক্সেলের মাপ একই থাকবে।|Mantém o tamanho dos pixels.
+Interfaz|Interface|界面|इंटरफ़ेस|الواجهة|Interface|ইন্টারফেস|Interface
+Cerrar lienzo · Cambios sin guardar|Close canvas · Unsaved changes|关闭画布 · 未保存|कैनवास बंद करें · बदलाव बाकी|إغلاق اللوحة · تغييرات غير محفوظة|Fermer · Modifications non enregistrées|বন্ধ করুন · অসংরক্ষিত পরিবর্তন|Fechar · Alterações não salvas
+Cerrar lienzo|Close canvas|关闭画布|कैनवास बंद करें|إغلاق اللوحة|Fermer le canevas|ক্যানভাস বন্ধ|Fechar tela
+Todos los lienzos|All canvases|所有画布|सभी कैनवास|كل اللوحات|Tous les canevas|সব ক্যানভাস|Todas as telas
+Restaurar original|Restore original|恢复原始版本|मूल बहाल करें|استعادة الأصل|Restaurer l'original|মূল ফেরান|Restaurar original
+Recupera el diseño integrado. Guarda para aplicarlo.|Restore the built-in design. Save to apply.|恢复内置设计。保存后生效。|मूल डिज़ाइन बहाल कर सहेजें।|استعد التصميم الأصلي واحفظ للتطبيق|Rétablit le dessin intégré. Enregistrez pour appliquer.|মূল নকশা ফিরিয়ে সংরক্ষণ করুন।|Restaure o desenho original e salve.
+Pausar|Pause|暂停|रोकें|إيقاف|Pause|থামান|Pausar
+Reproducir|Play|播放|चलाएँ|تشغيل|Lire|চালান|Reproduzir
+Copiar cuadro|Copy frame|复制帧|फ़्रेम कॉपी|نسخ الإطار|Copier l'image|ফ্রেম কপি|Copiar quadro
+Copiar selección|Copy selection|复制选区|चयन कॉपी|نسخ التحديد|Copier la sélection|নির্বাচন কপি|Copiar seleção
+Detección automática|Auto detect|自动检测|स्वतः खोजें|كشف تلقائي|Détection auto|স্বয়ংক্রিয়|Detecção automática
+Hoja completa|Full sheet|整图|पूरी शीट|ورقة كاملة|Planche entière|পুরো শিট|Folha inteira
+División manual|Manual split|手动拆分|खुद बाँटें|تقسيم يدوي|Découpe manuelle|নিজে ভাগ করুন|Divisão manual
+Columnas|Columns|列|स्तंभ|أعمدة|Colonnes|কলাম|Colunas
+Filas|Rows|行|पंक्तियाँ|صفوف|Lignes|সারি|Linhas
+Usa divisores exactos y hasta 512 cuadros.|Use exact divisors and up to 512 frames.|必须整除，最多 512 帧。|सटीक भाजक और अधिकतम 512 फ़्रेम चुनें।|اختر قواسم صحيحة وحتى 512 إطارا|Utilisez des diviseurs exacts et 512 images maximum.|নিঃশেষ বিভাজক এবং সর্বোচ্চ 512 ফ্রেম দিন।|Use divisores exatos e até 512 quadros.
+Descargar, instalar y reiniciar TerraSprite|Download, install and restart TerraSprite|下载、安装并重启 TerraSprite|डाउनलोड करें, इंस्टॉल करें और फिर चलाएँ|تنزيل وتثبيت وإعادة تشغيل TerraSprite|Télécharger, installer et relancer TerraSprite|ডাউনলোড, ইনস্টল ও পুনরায় চালু|Baixar, instalar e reiniciar TerraSprite
+Guarda o cierra los documentos con cambios antes de actualizar.|Save or close modified documents before updating.|更新前请保存或关闭已修改的文档。|अपडेट से पहले बदलाव सहेजें या बंद करें।|احفظ المستندات المعدلة أو أغلقها قبل التحديث|Enregistrez ou fermez les documents avant la mise à jour.|আপডেটের আগে নথি সংরক্ষণ বা বন্ধ করুন।|Salve ou feche os arquivos antes de atualizar.
+Descargando actualización|Downloading update|正在下载更新|अपडेट डाउनलोड हो रहा है|جار تنزيل التحديث|Téléchargement de la mise à jour|আপডেট ডাউনলোড হচ্ছে|Baixando atualização
+No se pudo descargar la actualización.|Could not download update.|无法下载更新。|डाउनलोड विफल।|تعذر تنزيل التحديث|Échec du téléchargement.|ডাউনলোড ব্যর্থ।|Falha no download.
+No se pudo instalar la actualización.|Could not install update.|无法安装更新。|इंस्टॉल विफल।|تعذر تثبيت التحديث|Échec de l'installation.|ইনস্টল ব্যর্থ।|Falha na instalação.
+No se encontró Terraria. Selecciona la carpeta de instalación manualmente.|Terraria not found. Select the game folder manually.|未找到泰拉瑞亚。请手动选择游戏文件夹。|Terraria नहीं मिला। गेम फ़ोल्डर खुद चुनें।|لم يتم العثور على اللعبة. اختر مجلدها يدويا|Terraria introuvable. Choisissez son dossier manuellement.|Terraria পাওয়া যায়নি। গেমের ফোল্ডার বাছুন।|Terraria não encontrado. Escolha a pasta do jogo.
+Selecciona la carpeta de Terraria, Content o Images|Choose the Terraria, Content or Images folder|选择 Terraria、Content 或 Images 文件夹|Terraria, Content या Images फ़ोल्डर चुनें|اختر مجلد Terraria أو Content أو Images|Choisissez le dossier Terraria, Content ou Images|Terraria, Content বা Images ফোল্ডার বাছুন|Selecione a pasta Terraria, Content ou Images
+No se encontró Item_1.xnb. Selecciona la carpeta de instalación de Terraria, Content o Images.|Item_1.xnb missing. Choose Terraria, Content or Images.|找不到 Item_1.xnb。请选择 Terraria、Content 或 Images。|Item_1.xnb नहीं मिला। Terraria, Content या Images चुनें।|لم يتم العثور على Item_1.xnb. اختر Terraria أو Content أو Images|Item_1.xnb introuvable. Choisissez Terraria, Content ou Images.|Item_1.xnb নেই। Terraria, Content বা Images বাছুন।|Item_1.xnb ausente. Escolha Terraria, Content ou Images.
+Abrir carpeta del paquete|Open pack folder|打开资源包文件夹|पैक फ़ोल्डर खोलें|فتح مجلد الحزمة|Ouvrir le dossier du pack|প্যাক ফোল্ডার খুলুন|Abrir pasta do pacote
+Abrir Terraria en Steam|Open Terraria on Steam|在 Steam 中打开泰拉瑞亚|Steam में Terraria खोलें|فتح Terraria في Steam|Ouvrir Terraria sur Steam|Steam এ Terraria খুলুন|Abrir Terraria no Steam
+Prueba el paquete en Terraria. Para compartirlo abre Workshop → Publicar paquetes de recursos, selecciona tu proyecto y revisa la visibilidad.|Test your pack in Terraria. In Workshop, choose Publish Resource Packs, select the project and review its visibility.|在游戏中测试资源包。进入创意工坊，选择发布资源包，选择项目并检查可见性。|गेम में पैक जाँचें। वर्कशॉप में पैक प्रकाशित करने से पहले प्रोजेक्ट और दृश्यता चुनें।|اختبر الحزمة في اللعبة. اختر نشر حزم الموارد من الورشة ثم اختر المشروع وراجع ظهوره|Testez le pack dans Terraria. Ouvrez le Workshop, choisissez la publication de packs puis vérifiez la visibilité du projet.|গেমে প্যাক পরীক্ষা করুন। ওয়ার্কশপে প্যাক প্রকাশের আগে প্রকল্প ও দৃশ্যমানতা বাছুন।|Teste o pacote no Terraria. No Workshop escolha publicar pacotes, selecione o projeto e confira a visibilidade.
+{} texturas modificadas|{} edited textures|{} 个已修改纹理|{} बदले टेक्सचर|{} خامات معدلة|{} textures modifiées|{} টেক্সচার সম্পাদিত|{} texturas editadas
+1 textura modificada|1 edited texture|1 个已修改纹理|1 बदला टेक्सचर|خامة معدلة واحدة|1 texture modifiée|1 টেক্সচার সম্পাদিত|1 textura editada
+No se encuentra la carpeta.|Folder not found.|未找到文件夹。|फ़ोल्डर नहीं मिला।|المجلد غير موجود|Dossier introuvable.|ফোল্ডার নেই।|Pasta não encontrada.
+No se pudo abrir la carpeta.|Couldn't open folder.|无法打开文件夹。|फ़ोल्डर नहीं खुला।|تعذر فتح المجلد|Ouverture impossible.|ফোল্ডার খোলা যায়নি।|Falha ao abrir pasta.
+Indica un nombre válido y un autor.|Enter a valid name and author.|请输入有效名称和作者。|सही नाम और लेखक दें।|أدخل اسما ومؤلفا صالحين|Entrez un nom et un auteur valides.|সঠিক নাম ও লেখক দিন।|Informe nome e autor válidos.
+Ya hay un proyecto con ese nombre.|Project name already in use.|项目名称已存在。|नाम पहले से है।|اسم المشروع مستخدم|Ce nom est déjà utilisé.|নাম ব্যবহৃত।|Nome já usado.
+Ese nombre ya está en uso. Escribe otro para conservar ambos proyectos.|Name in use. Choose another to keep both projects.|名称已被使用。请更换名称以保留两个项目。|दोनों रखने के लिए दूसरा नाम चुनें।|اختر اسما آخر للاحتفاظ بالمشروعين|Changez le nom pour conserver les deux projets.|দুটিই রাখতে অন্য নাম দিন।|Escolha outro nome para manter ambos.
+Se borrarán «{}», sus texturas, capas y ajustes. Esta acción no se puede deshacer.|«{}», its textures, layers and settings will be deleted. This cannot be undone.|将永久删除「{}」、纹理、图层和设置。此操作无法撤销。|«{}», टेक्सचर, परतें और सेटिंग मिटेंगी। यह वापस नहीं होगा।|سيتم حذف «{}» وخاماته وطبقاته وإعداداته بلا رجعة|«{}», ses textures, calques et réglages seront supprimés sans retour possible.|«{}», টেক্সচার, স্তর ও সেটিংস চিরতরে মুছে যাবে।|«{}», texturas, camadas e ajustes serão excluídos. Isso é irreversível.
+«{}» dejará de aparecer en Home y en Terraria.|«{}» will disappear from Home and Terraria.|「{}」将从主页和游戏中移除。|«{}» होम और गेम से हटेगा।|سيختفي «{}» من الرئيسية واللعبة|«{}» disparaîtra de l'accueil et de Terraria.|«{}» হোম ও গেম থেকে সরবে।|«{}» sairá do início e do Terraria.
+El paquete y sus capas se moverán a la carpeta de eliminados de TerraSprite.|The pack and its layers will move to the TerraSprite trash.|资源包和图层将移至回收站。|पैक और परतें कूड़ेदान में जाएँगी।|ستنقل الحزمة وطبقاتها إلى السلة|Le pack et ses calques iront dans la corbeille.|প্যাক ও স্তর ট্র্যাশে যাবে।|O pacote e as camadas irão para a lixeira.
+Se cerrarán los lienzos del proyecto. Hay cambios sin guardar en estos archivos.|Project canvases will close. These files have unsaved changes.|项目画布将关闭。以下文件尚未保存。|कैनवास बंद होंगे। ये बदलाव सहेजे नहीं गए हैं।|ستغلق اللوحات. لهذه الملفات تغييرات غير محفوظة|Les canevas seront fermés. Ces fichiers ont des modifications non enregistrées.|ক্যানভাস বন্ধ হবে। এই ফাইলগুলিতে অসংরক্ষিত পরিবর্তন আছে।|As telas serão fechadas. Há alterações não salvas nestes arquivos.
+La copia incluirá la última versión guardada de cada archivo.|The copy includes the last saved version of each file.|将复制各文件上次保存的版本。|सभी फ़ाइलों की अंतिम सहेजी प्रति बनेगी।|تشمل النسخة آخر حفظ لكل ملف|La copie inclut la dernière version enregistrée de chaque fichier.|শেষ সংরক্ষিত সংস্করণ কপি হবে।|A cópia inclui a última versão salva de cada arquivo.
+Se eliminarán el PNG, sus capas y los ajustes de fotogramas de «{}». El XNB original de Terraria se conservará.|Delete the PNG, layers and frame settings of «{}». The original XNB will be kept.|删除「{}」的 PNG、图层和帧设置。保留原始 XNB。|«{}» की PNG, परतें और फ़्रेम सेटिंग हटेंगी। मूल XNB बचेगा।|سيحذف ملف «{}» وطبقاته وإعدادات الإطارات مع حفظ الأصل|Supprime le PNG, les calques et les réglages de «{}». Le XNB original sera conservé.|«{}» এর PNG, স্তর ও ফ্রেম সেটিংস মুছবে। মূল XNB থাকবে।|Remove PNG, camadas e ajustes de «{}». O XNB será mantido.
+La pestaña se cerrará y se perderán los cambios sin guardar.|The tab will close and unsaved changes will be lost.|标签页将关闭，未保存的更改将丢失。|टैब बंद होगा और बदलाव खो जाएँगे।|ستغلق علامة التبويب وتفقد التغييرات غير المحفوظة|L'onglet sera fermé et les modifications non enregistrées seront perdues.|ট্যাব বন্ধ হবে ও অসংরক্ষিত পরিবর্তন হারাবে।|A aba fechará e as alterações não salvas serão perdidas.
+También se cerrará la pestaña de esta textura.|The texture tab will also close.|纹理标签页也将关闭。|टेक्सचर टैब भी बंद होगा।|ستغلق علامة تبويب الخامة أيضا|L'onglet de la texture sera aussi fermé.|টেক্সচার ট্যাবও বন্ধ হবে।|A aba da textura também será fechada.
+Espacio: desplazar   ·   Ctrl: mover capa   ·   Alt: tomar color   ·   Ctrl + rueda: tamaño|Space to pan   ·   Ctrl to move layer   ·   Alt to pick color   ·   Ctrl + wheel to resize|空格 平移   ·   Ctrl 移动图层   ·   Alt 取色   ·   Ctrl + 滚轮 调整大小|Space खिसकाएँ   ·   Ctrl परत चलाएँ   ·   Alt रंग चुनें   ·   Ctrl + पहिया आकार|Space للتحريك · Ctrl لنقل الطبقة · Alt لاختيار اللون · Ctrl والعجلة للحجم|Espace déplacer   ·   Ctrl calque   ·   Alt pipette   ·   Ctrl + molette taille|Space সরান · Ctrl স্তর সরান · Alt রং বাছুন · Ctrl + চাকা মাপ|Espaço para mover   ·   Ctrl camada   ·   Alt cor   ·   Ctrl + roda tamanho
+Izquierdo: principal · Derecho: secundario · Rueda: zoom · Central: desplazar lienzo|Left primary · Right secondary · Wheel zoom · Middle pan|左键主色 · 右键副色 · 滚轮缩放 · 中键平移|बायाँ मुख्य · दायाँ द्वितीय · पहिया ज़ूम · मध्य खिसकाएँ|اليسار أساسي · اليمين ثانوي · العجلة للتكبير · الأوسط للتحريك|Gauche principale · Droit secondaire · Molette zoom · Milieu déplacer|বাম প্রধান · ডান গৌণ · চাকা জুম · মাঝের বোতাম সরান|Esquerdo principal · Direito secundário · Roda zoom · Meio mover
+\nTambién puedes arrastrar con Espacio o el botón central.|\nDrag with Space or the middle button.|\n也可按空格或中键拖动。|\nSpace या मध्य बटन से खींचें।|\nاسحب بالمسافة أو الزر الأوسط|\nGlissez avec Espace ou le bouton du milieu.|\nSpace বা মাঝের বোতাম দিয়ে টানুন।|\nArraste com Espaço ou botão do meio.
+\nArrastra el contorno para mover, usa los tiradores para redimensionar o gira desde fuera.|\nDrag the outline to move, the handles to resize or outside to rotate.|\n拖动边界移动，用控制柄缩放，在外部旋转。|\nकिनारे से खिसकाएँ, हैंडल से आकार बदलें और बाहर से घुमाएँ।|\nاسحب الحد للتحريك والمقابض للتحجيم ومن الخارج للتدوير|\nGlissez le contour pour déplacer, les poignées pour redimensionner ou à l'extérieur pour tourner.|\nধার টেনে সরান, হ্যান্ডেলে মাপ বদলান, বাইরে ঘোরান।|\nArraste o contorno para mover, as alças para redimensionar ou por fora para girar.
+\nMantén Shift para trazar en pasos de 45°.|\nHold Shift to snap to 45° steps.|\n按住 Shift 以 45° 为单位绘制。|\n45° के लिए Shift दबाए रखें।|\nاضغط Shift للرسم بخطوات 45°|\nMaintenez Maj pour tracer par pas de 45°.|\n45° ধাপে আঁকতে Shift ধরে রাখুন।|\nSegure Shift para traçar em passos de 45°.
+ · Con relleno| · Filled| · 实心| · भरा| · ممتلئ| · Plein| · ভরা| · Preenchido
+ · Contorno| · Outline| · 轮廓| · किनारा| · محيط| · Contour| · সীমানা| · Contorno
+\nRepite el atajo o el clic para alternar.|\nRepeat the shortcut or click again to toggle.|\n再次按快捷键或点击切换。|\nफिर क्लिक करें या शॉर्टकट दबाएँ।|\nكرر الاختصار أو النقر للتبديل|\nRépétez le raccourci ou le clic pour alterner.|\nবদলাতে আবার ক্লিক বা শর্টকাট চাপুন।|\nRepita o atalho ou clique para alternar.
+ · Shift + clic izquierdo| · Shift + left click| · Shift + 左键| · Shift + बायाँ क्लिक| · Shift ونقرة يسار| · Maj + clic gauche| · Shift + বাম ক্লিক| · Shift + clique esquerdo
+ · Shift + clic derecho| · Shift + right click| · Shift + 右键| · Shift + दायाँ क्लिक| · Shift ونقرة يمين| · Maj + clic droit| · Shift + ডান ক্লিক| · Shift + clique direito
+Activado: solo celdas conectadas por un lado.\nDesactivado: incluye las zonas separadas.|On includes only cells sharing a side.\nOff includes separate areas too.|开启时仅限相邻格。\n关闭时包括分离区域。|चालू होने पर केवल सटे खाने।\nबंद होने पर अलग क्षेत्र भी।|عند التفعيل الخلايا المتجاورة فقط\nعند التعطيل كل المناطق|Activé pour les cases adjacentes.\nDésactivé pour inclure les zones séparées.|চালু থাকলে শুধু পাশাপাশি ঘর।\nবন্ধ থাকলে আলাদা অংশও।|Ativado inclui só células adjacentes.\nDesativado inclui áreas separadas.
+Diferencia máxima de cada canal respecto al color inicial, incluida la transparencia.\n0 exige el mismo color y 255 admite todos.|Maximum difference per channel, including alpha.\n0 matches exactly and 255 matches everything.|各通道最大差值，包括透明度。\n0 完全匹配，255 匹配全部。|अल्फ़ा सहित हर चैनल का अधिकतम अंतर।\n0 सटीक रंग और 255 सभी रंग।|أقصى فرق لكل قناة بما فيها الشفافية\n0 مطابق و 255 كل الألوان|Écart maximal par canal, alpha inclus.\n0 pour la même couleur, 255 pour toutes.|আলফা সহ প্রতি চ্যানেলের সর্বোচ্চ পার্থক্য।\n0 একই রং, 255 সব রং।|Diferença máxima por canal, incluindo alfa.\n0 cor exata, 255 todas.
+Transparencia de los colores principal y secundario|Primary and secondary transparency|主色和副色透明度|मुख्य और द्वितीय रंग की पारदर्शिता|شفافية اللونين|Transparence des deux couleurs|দুই রঙের স্বচ্ছতা|Transparência das duas cores
+Previsualizar el trazo antes de pintar|Preview stroke before painting|绘制前预览笔画|पहले स्ट्रोक देखें|معاينة الخط قبل الرسم|Aperçu du trait|আঁকার আগে দেখুন|Prévia do traço
+Mantener el mismo ancho y alto · Shift|Equal width and height · Shift|等宽高 · Shift|समान चौड़ाई और ऊँचाई · Shift|عرض وارتفاع متساويان · Shift|Largeur et hauteur égales · Maj|সমান প্রস্থ ও উচ্চতা · Shift|Altura e largura iguais · Shift
+Rueda: zoom · Arrastrar: mover · Doble clic: ajustar|Wheel to zoom · Drag to move · Double-click to fit|滚轮缩放 · 拖动移动 · 双击适应|पहिया ज़ूम · खींचें · डबल क्लिक फिट|العجلة للتكبير والسحب للتحريك والنقر المزدوج للملاءمة|Molette pour zoomer · Glisser pour déplacer · Double clic pour ajuster|চাকায় জুম · টেনে সরান · দুই ক্লিকে মানান|Roda para zoom · Arraste para mover · Clique duplo para ajustar
+Arrastra para mover o anclar. Clic derecho para elegir posición.|Drag to move or dock. Right-click to choose position.|拖动以移动或停靠。右键选择位置。|खींचकर रखें। स्थान के लिए दायाँ क्लिक करें।|اسحب للتحريك أو التثبيت وانقر باليمين لاختيار الموضع|Glissez pour déplacer ou ancrer. Clic droit pour positionner.|টেনে সরান বা আটকান। অবস্থান বাছতে ডান ক্লিক।|Arraste para mover ou fixar. Clique direito para escolher a posição.
+Arrastra para mover el eje · Doble clic para centrar|Drag axis to move · Double-click to center|拖动轴移动 · 双击居中|अक्ष खींचें · डबल क्लिक से केंद्रित करें|اسحب المحور وانقر مرتين للتوسيط|Glisser l'axe · Double clic pour centrer|অক্ষ টানুন · দুই ক্লিকে কেন্দ্রে|Arraste o eixo · Clique duplo para centralizar
+Dividir la hoja en fotogramas o ver la textura completa|Split into frames or view full texture|拆分帧或查看完整纹理|फ़्रेम बाँटें या पूरा टेक्सचर देखें|تقسيم إلى إطارات أو عرض الخامة كاملة|Découper en images ou voir la texture entière|ফ্রেমে ভাগ করুন বা পুরো টেক্সচার দেখুন|Dividir em quadros ou ver textura inteira
+Girar por ángulo · Arrastra fuera de una esquina|Rotate by angle · Drag outside a corner|按角度旋转 · 从角外拖动|कोने के बाहर खींचकर घुमाएँ|اسحب خارج الزاوية للتدوير|Rotation · Glissez hors d'un coin|কোণার বাইরে টেনে ঘোরান|Gire arrastando fora de um canto
+Clic para añadir.\nArrastra para mover.\nClic derecho para quitar.|Click to add.\nDrag to move.\nRight-click to remove.|点击添加。\n拖动移动。\n右键移除。|क्लिक जोड़ें।\nखींचकर चलाएँ।\nदायाँ क्लिक हटाएँ।|انقر للإضافة\nاسحب للتحريك\nانقر باليمين للإزالة|Clic pour ajouter.\nGlisser pour déplacer.\nClic droit pour retirer.|ক্লিকে যোগ।\nটেনে সরান।\nডান ক্লিকে বাদ।|Clique para adicionar.\nArraste para mover.\nClique direito para remover.
+Busca el color exacto, incluido el alfa, en la capa y el fotograma actuales.|Match the exact color and alpha on this layer and frame.|在当前图层和帧中精确匹配颜色和透明度。|वर्तमान परत और फ़्रेम का रंग और अल्फ़ा मिलाएँ।|مطابقة اللون والشفافية في الطبقة والإطار الحاليين|Couleur et alpha exacts du calque et de l'image actifs.|বর্তমান স্তর ও ফ্রেমে একই রং ও আলফা খুঁজুন।|Cor e alfa exatos na camada e no quadro atuais.
+Se creará una capa con el color principal. Puedes mover el texto después de insertarlo.|Text uses the primary color on a new layer. You can move it afterwards.|在新图层使用主色。插入后可以移动文本。|मुख्य रंग से नई परत बनेगी। पाठ बाद में खिसका सकते हैं।|ينشأ النص باللون الأساسي في طبقة جديدة ويمكن نقله لاحقا|Le texte utilise la couleur principale sur un nouveau calque. Vous pourrez le déplacer.|নতুন স্তরে প্রধান রং ব্যবহার হবে। পরে লেখা সরাতে পারবেন।|O texto usa a cor principal em nova camada. Você pode movê-lo depois.
+Se recortará el texto que sobresalga del fotograma.|Text outside the frame will be cropped.|将裁剪帧外文字。|फ़्रेम के बाहर का पाठ कटेगा।|سيقص النص خارج الإطار|Le texte extérieur sera rogné.|ফ্রেমের বাইরে লেখা কাটা যাবে।|Texto fora do quadro será cortado.
+El blanco adopta el tema. El contraste automático solo ajusta iconos de un color.|White follows the theme. Auto contrast affects monochrome icons only.|白色跟随主题。自动对比度只影响单色图标。|सफेद रंग थीम से बदलता है। स्वतः कंट्रास्ट केवल एक रंग के आइकन पर है।|يتبع الأبيض السمة. التباين التلقائي للأيقونات أحادية اللون فقط|Le blanc suit le thème. Seules les icônes monochromes changent de contraste.|সাদা থিম অনুসরণ করে। স্বয়ংক্রিয় কনট্রাস্ট শুধু একরঙা আইকনে।|Branco segue o tema. O contraste automático só afeta ícones monocromáticos.
+Guarda la posición y visibilidad actuales en la distribución elegida|Store current panel positions and visibility|保存面板位置和可见性|पैनल की जगह और दृश्यता सहेजें|حفظ مواقع اللوحات وظهورها|Mémoriser la position et la visibilité des panneaux|প্যানেলের স্থান ও দৃশ্যমানতা রাখুন|Salvar posição e visibilidade dos painéis
+Últimas texturas guardadas en este proyecto|Last textures saved in this project|此项目最近保存的纹理|हाल में सहेजे टेक्सचर|آخر الخامات المحفوظة|Dernières textures enregistrées|সম্প্রতি সংরক্ষিত টেক্সচার|Últimas texturas salvas
+Se muestra en documentos con varios fotogramas.|Shown for documents with multiple frames.|仅在多帧文档中显示。|कई फ़्रेम होने पर दिखता है।|يظهر للمستندات متعددة الإطارات|Visible pour les documents à plusieurs images.|একাধিক ফ্রেম থাকলে দেখা যায়।|Visível em documentos com vários quadros.
+Invertir RGB y conservar el alfa|Invert RGB and keep alpha|反转 RGB 并保留透明度|RGB उलटें और अल्फ़ा रखें|عكس RGB وحفظ الشفافية|Inverser RGB et garder l'alpha|RGB উল্টে আলফা রাখুন|Inverter RGB e manter alfa
+Todos los fotogramas y capas visibles, incluidos los cambios sin guardar|All frames and visible layers, including unsaved edits|所有帧和可见图层，包括未保存的修改|सभी फ़्रेम और दिखती परतें, बिना सहेजे बदलाव सहित|كل الإطارات والطبقات الظاهرة مع التغييرات غير المحفوظة|Images et calques visibles, modifications non enregistrées incluses|অসংরক্ষিত পরিবর্তন সহ সব ফ্রেম ও দৃশ্যমান স্তর|Todos os quadros e camadas visíveis, incluindo edições não salvas
+Conservar el orden actual y evitar duplicados|Keep order and skip duplicates|保留顺序并去重|क्रम रखें और दोहराव छोड़ें|حفظ الترتيب وتجنب التكرار|Garder l'ordre sans doublons|ক্রম রেখে পুনরাবৃত্তি বাদ|Manter ordem e evitar duplicatas
+Si el contraste baja de 4,5:1 se usa blanco o negro según el fondo. Los iconos multicolor se conservan.|Below 4.5:1 contrast, use black or white. Multicolor icons stay unchanged.|对比度低于 4.5:1 时使用黑色或白色。保留多色图标。|4.5:1 से कम पर काला या सफेद। कई रंग वाले आइकन नहीं बदलेंगे।|عند انخفاض التباين يستخدم الأسود أو الأبيض وتحفظ الأيقونات الملونة|Sous 4,5:1 le texte devient noir ou blanc. Les icônes multicolores sont conservées.|4.5:1 এর নিচে কালো বা সাদা। বহুরঙা আইকন অপরিবর্তিত।|Abaixo de 4,5:1 usa preto ou branco. Ícones multicoloridos são preservados.
+Texto visible|Visible text|可见文字|दिखता पाठ|النص الظاهر|Texte visible|দৃশ্যমান লেখা|Texto visível
+Icono del proyecto|Project icon|项目图标|प्रोजेक्ट आइकन|أيقونة المشروع|Icône du projet|প্রকল্প আইকন|Ícone do projeto
+Arrastra para reordenar · Doble clic para editar\nClic derecho para más opciones|Drag to reorder · Double-click to edit\nRight-click for options|拖动排序 · 双击编辑\n右键选项|क्रम के लिए खींचें · डबल क्लिक संपादन\nदाएँ क्लिक विकल्प|اسحب للترتيب وانقر مرتين للتحرير\nانقر باليمين للخيارات|Glisser pour réordonner · Double clic pour modifier\nClic droit pour les options|টেনে সাজান · দুই ক্লিকে সম্পাদনা\nডান ক্লিকে বিকল্প|Arraste para ordenar · Clique duplo para editar\nClique direito para opções
+Ctrl + rueda para cambiar el tamaño|Ctrl + wheel to resize|Ctrl + 滚轮调整大小|Ctrl + पहिया आकार|Ctrl والعجلة لتغيير الحجم|Ctrl + molette pour redimensionner|Ctrl + চাকায় মাপ বদলান|Ctrl + roda para redimensionar
+\nClic derecho para ver opciones|\nRight-click for options|\n右键查看选项|\nदायाँ क्लिक विकल्प|\nانقر باليمين للخيارات|\nClic droit pour les options|\nডান ক্লিকে বিকল্প|\nClique direito para opções
+Ctrl + rueda: tamaño de las muestras|Ctrl + wheel to resize swatches|Ctrl + 滚轮调整色块大小|Ctrl + पहिया रंग आकार|Ctrl والعجلة لحجم العينات|Ctrl + molette pour la taille|Ctrl + চাকায় নমুনার মাপ|Ctrl + roda para tamanho das amostras
+Arrastra para reordenar · Clic derecho para más opciones|Drag to reorder · Right-click for options|拖动排序 · 右键选项|क्रम के लिए खींचें · दायाँ क्लिक विकल्प|اسحب للترتيب وانقر باليمين للخيارات|Glisser pour réordonner · Clic droit pour les options|টেনে সাজান · ডান ক্লিকে বিকল্প|Arraste para ordenar · Clique direito para opções
+Clic para activar · Doble clic para editar\nClic derecho para más opciones|Click to activate · Double-click to edit\nRight-click for options|点击激活 · 双击编辑\n右键选项|क्लिक सक्रिय · डबल क्लिक संपादन\nदायाँ क्लिक विकल्प|انقر للتفعيل ومرتين للتحرير\nانقر باليمين للخيارات|Clic pour activer · Double clic pour modifier\nClic droit pour les options|ক্লিকে সক্রিয় · দুই ক্লিকে সম্পাদনা\nডান ক্লিকে বিকল্প|Clique para ativar · Clique duplo para editar\nClique direito para opções
+Ctrl + rueda en el lienzo, arrastra o haz clic para escribir|Ctrl + wheel on canvas, drag or click to type|Ctrl + 滚轮，拖动或点击输入|Ctrl + पहिया, खींचें या क्लिक कर लिखें|Ctrl والعجلة أو اسحب أو انقر للكتابة|Ctrl + molette, glissez ou cliquez pour saisir|Ctrl + চাকা, টানুন বা ক্লিকে লিখুন|Ctrl + roda, arraste ou clique para digitar
+colores|colors|种颜色|रंग|ألوان|couleurs|রং|cores
+Pincel|Brush|画笔|ब्रश|فرشاة|Pinceau|ব্রাশ|Pincel
+celdas|cells|格|खाने|خلايا|cases|ঘর|células
+Clic derecho para eliminar|Right-click to delete|右键删除|दायाँ क्लिक हटाएँ|انقر باليمين للحذف|Clic droit pour supprimer|ডান ক্লিকে মুছুন|Clique direito para excluir
+Copia|Copy|副本|प्रतिलिपि|نسخة|Copie|অনুলিপি|Cópia
+Pegado|Pasted|粘贴|पेस्ट|ملصق|Collage|পেস্ট|Colado
+No se pudieron leer los pinceles guardados|Could not read saved brushes|无法读取已保存画笔|ब्रश पढ़ना विफल|تعذر قراءة الفرش|Lecture des pinceaux impossible|ব্রাশ পড়া যায়নি|Falha ao ler pincéis
+Hay una punta de pincel no válida.|Invalid brush tip.|无效笔尖。|अमान्य ब्रश।|رأس فرشاة غير صالح|Pointe invalide.|অবৈধ ব্রাশ।|Ponta inválida.
+No se pudo copiar la imagen al portapapeles de Windows|Could not copy image to clipboard|无法复制图像到剪贴板|चित्र कॉपी नहीं हुआ|تعذر نسخ الصورة|Copie impossible|ছবি কপি হয়নি|Erro ao copiar imagem
+No se ha copiado ninguna imagen.|No image copied.|未复制图像。|चित्र कॉपी नहीं हुआ।|لا توجد صورة|Aucune image copiée.|কোনো ছবি নেই।|Nenhuma imagem copiada.
+No se pudo leer la imagen del portapapeles|Could not read clipboard image|无法读取剪贴板图像|क्लिपबोर्ड चित्र नहीं मिला|تعذر قراءة صورة الحافظة|Lecture du presse-papiers impossible|ক্লিপবোর্ডের ছবি পড়া যায়নি|Falha ao ler imagem
+Tamaño de imagen incorrecto|Invalid image size|图像大小无效|अमान्य चित्र आकार|حجم صورة غير صالح|Taille incorrecte|ভুল মাপ|Tamanho incorreto
+Las dimensiones del PNG no coinciden|PNG dimensions don't match|PNG 尺寸不匹配|PNG आकार अलग है|أبعاد PNG مختلفة|Dimensions PNG différentes|PNG মাপ আলাদা|Dimensões PNG diferentes
+Capas dañadas|Damaged layers|图层损坏|क्षतिग्रस्त परतें|طبقات تالفة|Calques endommagés|ক্ষতিগ্রস্ত স্তর|Camadas danificadas
+PNG modificado externamente. Respalda las capas antes de importar el PNG.|PNG changed externally. Back up layers before importing it.|外部修改了 PNG。导入前请备份图层。|PNG बाहर बदला है। आयात से पहले परतों की प्रति रखें।|تغير الملف خارجيا. انسخ الطبقات احتياطيا قبل الاستيراد|PNG modifié ailleurs. Sauvegardez les calques avant de l'importer.|PNG বাইরে বদলেছে। আমদানির আগে স্তরের কপি রাখুন।|PNG alterado externamente. Copie as camadas antes de importar.
+Falta la cabecera GIMP Palette.|Missing GIMP Palette header.|缺少 GIMP Palette 标头。|GIMP Palette शीर्षक नहीं है।|ترويسة GIMP Palette مفقودة|En-tête GIMP Palette absent.|GIMP Palette শিরোনাম নেই।|Cabeçalho GIMP Palette ausente.
+Falta un canal RGB.|Missing RGB channel.|缺少 RGB 通道。|RGB चैनल नहीं है।|قناة RGB مفقودة|Canal RGB absent.|RGB চ্যানেল নেই।|Canal RGB ausente.
+Usa un color RRGGBB o RRGGBBAA por línea.|Use one RRGGBB or RRGGBBAA color per line.|每行一个 RRGGBB 或 RRGGBBAA 颜色。|प्रति पंक्ति एक RRGGBB या RRGGBBAA रंग।|لون واحد في كل سطر RRGGBB أو RRGGBBAA|Une couleur RRGGBB ou RRGGBBAA par ligne.|প্রতি লাইনে একটি RRGGBB বা RRGGBBAA রং।|Uma cor RRGGBB ou RRGGBBAA por linha.
+Usa una paleta PNG, HEX, JSON o GPL.|Choose a PNG, HEX, JSON or GPL palette.|请选择 PNG、HEX、JSON 或 GPL 调色板。|PNG, HEX, JSON या GPL चुनें।|اختر PNG أو HEX أو JSON أو GPL|Utilisez PNG, HEX, JSON ou GPL.|PNG, HEX, JSON বা GPL বাছুন।|Use PNG, HEX, JSON ou GPL.
+La paleta está vacía.|The palette is empty.|调色板为空。|पैलेट खाली है।|اللوحة فارغة|La palette est vide.|প্যালেট খালি।|Paleta vazia.
+Formato de paleta desconocido.|Unknown palette format.|未知调色板格式。|अज्ञात पैलेट प्रारूप।|تنسيق غير معروف|Format inconnu.|অজানা ফরম্যাট।|Formato desconhecido.
+La textura no tiene píxeles visibles.|Texture has no visible pixels.|纹理无可见像素。|कोई पिक्सेल दिखाई नहीं देता।|لا توجد بكسلات ظاهرة|Aucun pixel visible.|দৃশ্যমান পিক্সেল নেই।|Nenhum pixel visível.
+No se pudo importar la paleta.|Palette import failed.|调色板导入失败。|पैलेट आयात विफल।|فشل استيراد اللوحة|Échec de l'importation.|আমদানি ব্যর্থ।|Falha ao importar.
+El proyecto contiene un enlace externo.|Project contains an external link.|项目包含外部链接。|बाहरी लिंक मिला।|المشروع يتضمن رابطا خارجيا|Le projet contient un lien externe.|প্রকল্পে বাহ্যিক লিঙ্ক আছে।|Projeto contém link externo.
+No se encuentra el proyecto.|Project not found.|未找到项目。|प्रोजेक्ट नहीं मिला।|المشروع غير موجود|Projet introuvable.|প্রকল্প নেই।|Projeto não encontrado.
+Nombre de proyecto no válido.|Invalid project name.|项目名称无效。|अमान्य प्रोजेक्ट नाम।|اسم مشروع غير صالح|Nom de projet invalide.|ভুল প্রকল্পের নাম।|Nome de projeto inválido.
+Ya existe un proyecto con ese nombre.|Project name in use.|项目名称已存在。|प्रोजेक्ट नाम पहले से है।|اسم المشروع مستخدم|Nom déjà pris.|নাম ব্যবহৃত।|Nome já usado.
+pack.json no es válido.|Invalid pack.json.|无效的 pack.json。|अमान्य pack.json|ملف غير صالح pack.json|pack.json invalide.|ভুল pack.json|pack.json inválido.
+Ya hay una copia en curso.|Copy already in progress.|正在复制。|कॉपी जारी है।|النسخ جار|Copie en cours.|কপি চলছে।|Cópia em andamento.
+No se pudieron restaurar los datos del proyecto|Could not restore project data|无法还原项目数据|प्रोजेक्ट डेटा बहाल नहीं हुआ|تعذرت استعادة بيانات المشروع|Restauration impossible|প্রকল্পের তথ্য ফেরানো যায়নি|Falha ao restaurar dados
+No se pudieron guardar los favoritos de este proyecto|Couldn't save project favorites|无法保存项目收藏|पसंदीदा सहेजना विफल|تعذر حفظ المفضلة|Enregistrement des favoris impossible|প্রিয় সংরক্ষণ ব্যর্থ|Falha ao salvar favoritos
+Esta textura no está modificada.|Texture is unmodified.|纹理未修改。|टेक्सचर नहीं बदला।|الخامة غير معدلة|Texture non modifiée.|টেক্সচার বদলায়নি।|Textura não modificada.
+Esta textura no pertenece a las modificaciones del proyecto.|Texture isn't part of this project.|此纹理不属于该项目。|टेक्सचर इस प्रोजेक्ट में नहीं है।|الخامة ليست في المشروع|Texture hors projet.|টেক্সচার প্রকল্পে নেই।|Textura fora do projeto.
+Ya no está abierto este proyecto.|Project is closed.|项目已关闭。|प्रोजेक्ट बंद है।|المشروع مغلق|Projet fermé.|প্রকল্প বন্ধ।|Projeto fechado.
+El proyecto ya no se encuentra en la papelera.|Project is no longer in trash.|项目已不在回收站。|प्रोजेक्ट कूड़ेदान में नहीं है।|المشروع لم يعد في السلة|Le projet a quitté la corbeille.|প্রকল্প ট্র্যাশে নেই।|Projeto fora da lixeira.
+Carpeta de la papelera no válida.|Invalid trash folder.|回收站目录无效。|अमान्य कूड़ेदान।|مجلد سلة غير صالح|Corbeille invalide.|অবৈধ ট্র্যাশ।|Lixeira inválida.
+Nombre no válido.|Invalid name.|无效名称。|अमान्य नाम।|اسم غير صالح|Nom invalide.|অবৈধ নাম।|Nome inválido.
+Ya existe un proyecto con ese nombre. Elige otro.|Name in use. Choose another.|名称已被使用。请更换。|दूसरा नाम चुनें।|الاسم مستخدم. اختر غيره|Nom déjà pris. Choisissez un autre nom.|অন্য নাম বাছুন।|Nome em uso. Escolha outro.
+La descarga no coincide con la versión publicada.|Download does not match the release.|下载与发布版本不符。|डाउनलोड अलग है।|التحميل لا يطابق الإصدار|Téléchargement non conforme.|ডাউনলোড মেলেনি।|Download não corresponde à versão.
+No se pudo eliminar {}|Could not delete {}|无法删除 {}|{} हटाना विफल|تعذر حذف {}|Suppression impossible {}|{} মোছা যায়নি|Falha ao excluir {}
+Copia de seguridad en {}|Backup at {}|备份位于 {}|बैकअप {}|نسخة احتياطية في {}|Sauvegarde dans {}|ব্যাকআপ {}|Cópia em {}
+XNB incompatible|Incompatible XNB|不兼容的 XNB|असंगत XNB|ملف غير متوافق XNB|XNB incompatible|অসামঞ্জস্যপূর্ণ XNB|XNB incompatível
+XNB incompleto|Incomplete XNB|XNB 不完整|अधूरा XNB|ملف ناقص XNB|XNB incomplet|অসম্পূর্ণ XNB|XNB incompleto
+XNB demasiado grande|XNB too large|XNB 过大|बहुत बड़ा XNB|ملف كبير جدا XNB|XNB trop grand|অতিরিক্ত বড় XNB|XNB muito grande
+Bloque LZX inválido|Invalid LZX block|LZX 块无效|अमान्य LZX ब्लॉक|كتلة غير صالحة LZX|Bloc LZX invalide|অবৈধ LZX ব্লক|Bloco LZX inválido
+Longitud incorrecta|Invalid length|长度无效|अमान्य लंबाई|طول غير صالح|Longueur invalide|অবৈধ দৈর্ঘ্য|Comprimento inválido
+Lectores XNB incompatibles|Unsupported XNB readers|不支持的 XNB 读取器|असमर्थित XNB रीडर|قارئ غير مدعوم XNB|Lecteurs XNB incompatibles|অসমর্থিত XNB রিডার|Leitores XNB incompatíveis
+Se esperaba Texture2D|Expected Texture2D|需要 Texture2D|Texture2D चाहिए|المتوقع Texture2D|Texture2D attendu|Texture2D প্রয়োজন|Esperado Texture2D
+Formato no RGBA|Not an RGBA texture|非 RGBA 纹理|RGBA नहीं है|صيغة غير متوافقة مع RGBA|Format non RGBA|RGBA নয়|Formato não RGBA
+Dimensiones incorrectas|Invalid dimensions|尺寸无效|अमान्य माप|أبعاد غير صالحة|Dimensions invalides|অবৈধ মাপ|Dimensões incorretas
+Se eliminó el PNG, pero no se pudo quitar {}.|PNG deleted, but could not remove {}.|PNG 已删除，但无法移除 {}。|PNG हट गया पर {} नहीं हटा।|حذف الملف وتعذرت إزالة {}|PNG supprimé, suppression impossible pour {}.|PNG মুছেছে কিন্তু {} মোছা যায়নি।|PNG excluído, mas não foi possível remover {}.
+Retexturas de {}|Retextures for {}|{} 纹理包|{} के टेक्सचर|خامات {}|Textures pour {}|{} এর টেক্সচার|Texturas de {}
+Elige un archivo .{}.|Choose a .{} file.|请选择 .{} 文件。|.{} फ़ाइल चुनें।|اختر ملفا بامتداد .{}|Choisissez un fichier .{}.|.{} ফাইল বাছুন।|Escolha um arquivo .{}.
