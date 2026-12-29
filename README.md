@@ -1,10 +1,12 @@
 # TerraSprite 0.2 · Rust for Windows x64
 
-**[Download TerraSprite for Windows x64 (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** · [Download the EXE directly](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite.exe)
+- **[Windows x64 · App and resources (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** includes the compiled app, editable icons, logo, fonts, translations, licenses, and this guide.
+- **[Windows x64 · App, resources and Rust source (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64-with-source.zip)** includes everything above and the full project in `source/`.
+- [Standalone TerraSprite.exe](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite.exe) runs on its own and is also used by the updater.
 
-Extract the ZIP to a folder you can write to and double-click **TerraSprite.exe**. The ZIP contains just that one file. No installation is required. GitHub's **Code → Download ZIP** and **Source code** links are for developers.
+Extract either ZIP into a new folder you can write to and double-click **TerraSprite.exe** at the top level. No installation or compilation is required. GitHub's **Code → Download ZIP** and **Source code** links only include the source files.
 
-.
+The executable includes the interface, icons, fonts, and translations. TerraSprite stores your projects and preferences in your Windows user profile. The Rust version uses egui and OpenGL. It reads Windows XNB v5 files containing RGBA Texture2D textures directly, using an LZX decompressor written in Rust. You don't need XNA or .NET.
 
 The interface starts in English. Go to **Edit → Preferences → Language** and choose English, Simplified Chinese, Hindi, Spanish, Modern Standard Arabic, French, Bengali, or Portuguese. Click **Save** to keep the selected language or **Cancel** to discard the preview.
 
@@ -36,7 +38,7 @@ When you have unsaved changes, the X on the tab turns into a solid circle the sa
 
 At startup, TerraSprite checks the latest commit on its GitHub branch in the background. A download icon appears after **View** when a newer commit has a published executable. Save or close any documents with pending changes, then click the icon. TerraSprite downloads and verifies the update, replaces the executable, and restarts. You can cancel the download. If the new executable fails to launch during the update, TerraSprite tries to restore the previous file.
 
-The `.github/workflows/windows.yml` workflow runs the tests and builds the application on Windows. On the default branch, it publishes **TerraSprite-Windows-x64.zip** and the identical standalone **TerraSprite.exe** used by the updater under the tag `build-<SHA>`. At build time, TerraSprite reads the repository, branch, and commit from `GITHUB_REPOSITORY`, `GITHUB_REF_NAME`, and `GITHUB_SHA`. Local builds without this information check the default branch of [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) and can update to the first build published for the current commit. To distribute updates, you need a public release, GitHub Actions enabled, and write permission to publish releases. The editor keeps working offline.
+The `.github/workflows/windows.yml` workflow runs the tests and builds the application on Windows. On the default branch, it publishes both ZIPs and the same **TerraSprite.exe** used by the updater under the tag `build-<SHA>`. At build time, TerraSprite reads the repository, branch, and commit from `GITHUB_REPOSITORY`, `GITHUB_REF_NAME`, and `GITHUB_SHA`. Local builds without this information check the default branch of [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) and can update to the first build published for the current commit. To distribute updates, you need a public release, GitHub Actions enabled, and write permission to publish releases. The editor keeps working offline.
 
 ## Development
 
@@ -48,6 +50,8 @@ cargo test --release --locked
 cargo test --release --locked -- --include-ignored --nocapture
 ```
 
+If you downloaded the ZIP with source code, run these commands from `source/`. The build script creates the EXE and both ZIPs. Use `.\build.ps1 -OutputDirectory target/distribution` to keep them in a separate folder.
+
 The second test command requires Terraria to be installed in Steam's default location. The UI test runs egui without opening any windows and uses a temporary project and a local texture.
 
 The tool and control icons include adaptations of [Pixelarticons 2.4.2](https://github.com/halfmage/pixelarticons) by Gerrit Halfmann. See `PIXELARTICONS-LICENSE.txt` for the MIT license.
@@ -58,7 +62,7 @@ Go to **Edit → Preferences → General → Interface scale**. Choose **Automat
 
 Under **Edit → Interface icons**, choose a 16 × 16 PNG and edit it on the 1 × 1 grid. Press Ctrl+S to update the interface. To bring back the design built into the executable, click **Restore original** and save.
 
-TerraSprite saves edited icons in `%LOCALAPPDATA%\TerraSprite\icons`. **Open folder** exports any missing PNGs. If an `assets/icons` folder already exists next to the executable, TerraSprite keeps using it to preserve your earlier customizations. If you edit the icons in another program, click **Reload PNGs**. White icons with transparent backgrounds take on the theme color. Multicolor icons keep their original colors. Use **application.png** to customize the logo on Home and in the window. The build embeds the original icons from `src/default-icons`.
+Both ZIPs include editable PNGs in `assets/icons` next to the executable. The standalone EXE uses `%LOCALAPPDATA%\TerraSprite\icons` when this folder is absent. **Open folder** exports any missing PNGs. Automatic updates replace only the executable, preserving your edits. The bundled fonts and translation files are reference copies of the resources embedded in the EXE. If you edit the icons in another program, click **Reload PNGs**. White icons with transparent backgrounds take on the theme color. Multicolor icons keep their original colors. Use **application.png** to customize the logo on Home and in the window. The build embeds the original icons from `src/default-icons`.
 
 Edit **TerraSpriteLogo.aseprite** in the project root and run **.\build.ps1**. Cargo combines the visible layers of the first frame to generate the 64 × 64 px PNG for the window and new project covers, the 16 × 16 px Home icon, and all seven resolutions in the executable's ICO file. The Windows and Home icons use the white silhouette. On light backgrounds, the Home icon gets a contrasting outline. Project covers keep the source file's colors. The smaller sizes are tuned to preserve the branches of the 64 × 64 tree. Existing covers and custom versions of **application.png** stay intact. To link the Home icon back to the original logo, open **Edit → Interface icons → TerraSprite**, click **Restore original**, and save.
 
@@ -248,9 +252,11 @@ In **Preview**, use the slider or mouse wheel to zoom, drag to pan, and double-c
 
 # TerraSprite 0.2 · Rust para Windows x64
 
-**[Descargar TerraSprite para Windows x64 (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** · [Descargar el EXE directamente](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite.exe)
+- **[Windows x64 · Aplicación y recursos (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** incluye el programa compilado, iconos editables, logo, fuentes, traducciones, licencias y esta guía.
+- **[Windows x64 · Aplicación, recursos y código Rust (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64-with-source.zip)** incluye todo lo anterior y el proyecto completo en `source/`.
+- [TerraSprite.exe independiente](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite.exe) funciona por sí solo y también lo usa el actualizador.
 
-Extrae el ZIP en una carpeta con permiso de escritura y haz doble clic en **TerraSprite.exe**. El ZIP contiene solo ese archivo. No requiere instalación. Los enlaces **Code → Download ZIP** y **Source code** de GitHub descargan el código fuente para desarrolladores.
+Extrae cualquiera de los dos ZIP en una carpeta nueva con permiso de escritura y haz doble clic en **TerraSprite.exe** en la raíz. No hace falta instalar ni compilar nada. Los enlaces **Code → Download ZIP** y **Source code** de GitHub solo incluyen el código fuente.
 
 El ejecutable incluye la interfaz, los iconos, las fuentes y los idiomas. Los proyectos y las preferencias se crean en tu perfil de Windows. La versión Rust usa egui y OpenGL. Lee los XNB de Windows v5 Texture2D RGBA directamente con un descompresor LZX en Rust. No requiere XNA ni .NET.
 
@@ -284,7 +290,7 @@ Cuando hay cambios sin guardar, la X de la pestaña se convierte en un círculo 
 
 Al arrancar, TerraSprite comprueba en segundo plano la última revisión de su rama en GitHub. El icono de descarga aparece después de **Vista** cuando hay una revisión posterior con su ejecutable publicado. Guarda o cierra los cambios pendientes y pulsa el icono para descargar, verificar, sustituir y reiniciar la aplicación. La descarga se puede cancelar. Si falla el arranque durante la sustitución, TerraSprite intenta recuperar el archivo anterior.
 
-El flujo `.github/workflows/windows.yml` ejecuta pruebas y compila en Windows. En la rama predeterminada publica **TerraSprite-Windows-x64.zip** y el mismo **TerraSprite.exe** por separado para el actualizador, con la etiqueta `build-<SHA>`. La aplicación toma el repositorio, la rama y la revisión de `GITHUB_REPOSITORY`, `GITHUB_REF_NAME` y `GITHUB_SHA` durante la compilación. Las compilaciones locales sin esos datos buscan la rama predeterminada de [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) y pueden pasar a la primera compilación publicada para la revisión actual. Para distribuir actualizaciones hacen falta una versión pública, GitHub Actions habilitado y permiso de escritura para publicar versiones. Si no hay conexión, el editor sigue funcionando.
+El flujo `.github/workflows/windows.yml` ejecuta pruebas y compila en Windows. En la rama predeterminada publica ambos ZIP y el mismo **TerraSprite.exe** que usa el actualizador con la etiqueta `build-<SHA>`. La aplicación toma el repositorio, la rama y la revisión de `GITHUB_REPOSITORY`, `GITHUB_REF_NAME` y `GITHUB_SHA` durante la compilación. Las compilaciones locales sin esos datos buscan la rama predeterminada de [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) y pueden pasar a la primera compilación publicada para la revisión actual. Para distribuir actualizaciones hacen falta una versión pública, GitHub Actions habilitado y permiso de escritura para publicar versiones. Si no hay conexión, el editor sigue funcionando.
 
 ## Desarrollo
 
@@ -296,6 +302,8 @@ cargo test --release --locked
 cargo test --release --locked -- --include-ignored --nocapture
 ```
 
+Si descargaste el ZIP con código, ejecuta estos comandos desde `source/`. El script genera el EXE y ambos ZIP. Usa `.\build.ps1 -OutputDirectory target/distribution` para guardarlos en una carpeta aparte.
+
 La segunda orden de pruebas requiere Terraria en su ubicación predeterminada de Steam. El recorrido de interfaz usa egui sin abrir ventanas, un proyecto temporal y una textura local.
 
 Los iconos de herramientas y controles incluyen adaptaciones de [Pixelarticons 2.4.2](https://github.com/halfmage/pixelarticons), de Gerrit Halfmann. La licencia MIT está en `PIXELARTICONS-LICENSE.txt`.
@@ -306,7 +314,7 @@ En **Editar → Preferencias → Programa → Escala de la interfaz**, elige **A
 
 En Editar → Iconos de la interfaz, elige un PNG de 16 × 16 y edítalo con la cuadrícula de 1 × 1. Ctrl+S actualiza la interfaz. Para recuperar el diseño incluido en el ejecutable, pulsa Restaurar original y guarda.
 
-Los iconos editados se guardan en `%LOCALAPPDATA%\TerraSprite\icons`. **Abrir carpeta** exporta los PNG que falten. Si ya existe `assets/icons` junto al ejecutable se mantiene esa ubicación para conservar las personalizaciones anteriores. Si los cambias con otro editor, pulsa Recargar PNG. Los iconos blancos transparentes adoptan el color del tema y los multicolor conservan sus colores. Puedes personalizar el logo de Home y de la ventana con **application.png**. Los originales se integran desde src/default-icons al compilar.
+Ambos ZIP incluyen los PNG editables en `assets/icons` junto al ejecutable. Si la carpeta no existe, el EXE independiente usa `%LOCALAPPDATA%\TerraSprite\icons`. **Abrir carpeta** exporta los PNG que falten. Las actualizaciones automáticas sustituyen solo el ejecutable y conservan tus cambios. Los archivos de fuentes y traducciones son copias de consulta de los recursos integrados en el EXE. Si editas los iconos con otro programa, pulsa Recargar PNG. Los iconos blancos transparentes adoptan el color del tema y los multicolor conservan sus colores. Puedes personalizar el logo de Home y de la ventana con **application.png**. Los originales se integran desde src/default-icons al compilar.
 
 Edita **TerraSpriteLogo.aseprite** en la raíz y ejecuta **.\build.ps1**. Cargo combina las capas visibles del primer fotograma y genera el PNG de 64 × 64 px para la ventana y las portadas nuevas, el icono de 16 × 16 px de Home y las siete resoluciones del ICO del ejecutable. El icono de Windows y el de Home utilizan la silueta blanca. En Home aparece un contorno de contraste si el fondo es claro. Las portadas mantienen los colores del archivo fuente. Los tamaños pequeños están ajustados a las ramas del árbol de 64 × 64. Se respetan las portadas existentes y las personalizaciones de **application.png**. Para volver a vincular el icono de Home, abre **Editar → Iconos de la interfaz → TerraSprite**, pulsa **Restaurar original** y guarda.
 

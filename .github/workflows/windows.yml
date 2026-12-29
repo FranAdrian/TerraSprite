@@ -18,11 +18,47 @@ jobs:
         run: |
           if (git ls-files | Where-Object { $_ -match '\.xnb$' }) { throw 'XNB files must stay local.' }
       - run: cargo test --target x86_64-pc-windows-msvc --locked --release
-      - run: cargo build --target x86_64-pc-windows-msvc --locked --release
+      - name: Build the standalone EXE and both Windows ZIPs
+        shell: pwsh
+        run: ./build.ps1 -Target x86_64-pc-windows-msvc -OutputDirectory target/distribution
+      - name: Verify the resource bundle and the full source tree
+        shell: python
+        run: |
+          from pathlib import Path
+          from subprocess import check_output
+          from zipfile import ZipFile
+
+          dist = Path("target/distribution")
+          tracked = check_output(["git", "ls-files", "-z"]).decode().rstrip("\0").split("\0")
+          source = {"source/" + path: Path(path) for path in tracked}
+          runtime = {"TerraSprite.exe": dist / "TerraSprite.exe"}
+          for path in tracked:
+              if path.startswith("src/default-icons/"):
+                  runtime[path.replace("src/default-icons/", "assets/icons/")] = Path(path)
+              elif path in ("README.md", "PIXELARTICONS-LICENSE.txt", "locales/ui.txt") or (
+                  path.startswith("fonts/") and path.endswith((".ttf", ".txt"))
+              ):
+                  runtime[path] = Path(path)
+          generated = {"assets/TerraSprite.ico", "assets/TerraSpriteLogo.png", "assets/icons/application.png"}
+          with ZipFile(dist / "TerraSprite-Windows-x64.zip") as portable, \
+               ZipFile(dist / "TerraSprite-Windows-x64-with-source.zip") as full:
+              for archive, files in [(portable, runtime), (full, {**runtime, **source})]:
+                  expected = set(files) | generated
+                  if sorted(archive.namelist()) != sorted(expected):
+                      raise SystemExit(f"Unexpected ZIP contents: {set(archive.namelist()) ^ expected}")
+                  for name, path in files.items():
+                      if archive.read(name) != path.read_bytes():
+                          raise SystemExit(f"Incorrect packaged file: {name}")
+              for name in generated:
+                  if not portable.read(name) or portable.read(name) != full.read(name):
+                      raise SystemExit(f"Incorrect generated artwork: {name}")
       - uses: actions/upload-artifact@v4
         with:
           name: TerraSprite
-          path: target/x86_64-pc-windows-msvc/release/terrasprite.exe
+          path: |
+            target/distribution/TerraSprite.exe
+            target/distribution/TerraSprite-Windows-x64.zip
+            target/distribution/TerraSprite-Windows-x64-with-source.zip
           if-no-files-found: error
   publish:
     needs: windows
@@ -34,21 +70,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: TerraSprite
-      - name: Package and verify the Windows x64 download
-        run: |
-          mv terrasprite.exe TerraSprite.exe
-          python3 - <<'PY'
-          from pathlib import Path
-          from zipfile import ZIP_DEFLATED, ZipFile
-
-          exe = Path("TerraSprite.exe")
-          package = "TerraSprite-Windows-x64.zip"
-          with ZipFile(package, "w", compression=ZIP_DEFLATED) as archive:
-              archive.write(exe, arcname=exe.name)
-          with ZipFile(package) as archive:
-              if archive.namelist() != [exe.name] or archive.read(exe.name) != exe.read_bytes():
-                  raise SystemExit("The ZIP must contain only the release executable at its root.")
-          PY
       - name: Publish a build for this commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,13 +77,16 @@ jobs:
           tag="build-$GITHUB_SHA"
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             cat > notes.md <<EOF
-          **[Download TerraSprite for Windows x64 (ZIP)](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/TerraSprite-Windows-x64.zip)**
+          **Windows x64**
 
-          Extract the ZIP and double-click **TerraSprite.exe**. No installation required.
+          - [App and resources / Aplicación y recursos](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/TerraSprite-Windows-x64.zip)
+          - [App, resources and Rust source / Aplicación, recursos y código Rust](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/TerraSprite-Windows-x64-with-source.zip)
 
-          Extrae el ZIP y haz doble clic en **TerraSprite.exe**. No requiere instalación.
+          Extract either ZIP and double-click **TerraSprite.exe**. Both include the compiled app.
+
+          Extrae cualquiera de los dos ZIP y haz doble clic en **TerraSprite.exe**. Ambos incluyen la aplicación compilada.
           EOF
-            gh release create "$tag" TerraSprite.exe TerraSprite-Windows-x64.zip \
+            gh release create "$tag" TerraSprite.exe TerraSprite-Windows-x64.zip TerraSprite-Windows-x64-with-source.zip \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --title "TerraSprite · ${GITHUB_SHA:0:8}" --notes-file notes.md --generate-notes
           fi
