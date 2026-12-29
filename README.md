@@ -1,3 +1,247 @@
+# TerraSprite 0.2 · Rust for Windows x64
+
+Download **TerraSprite.exe** from [GitHub Releases](https://github.com/FranAdrian/TerraSprite/releases) once a build is available, or build it yourself using the development instructions below. Place the executable in a folder you can write to and run it. It includes the interface, icons, fonts, and translations. TerraSprite stores your projects and preferences in your Windows user profile. The Rust version uses egui and OpenGL. It reads Windows XNB v5 files containing RGBA Texture2D textures directly, using an LZX decompressor written in Rust. You don't need XNA or .NET.
+
+The interface starts in English. Go to **Edit → Preferences → Language** and choose English, Simplified Chinese, Hindi, Spanish, Modern Standard Arabic, French, Bengali, or Portuguese. Click **Save** to keep the selected language or **Cancel** to discard the preview.
+
+## Getting started
+
+1. In **My projects**, open a TerraSprite resource pack or click **New project**. TerraSprite saves the name and author in `pack.json`.
+2. In the texture browser, open **Create Atlas** (**Crear Atlas** in Spanish). **Detect automatically** searches registered Steam libraries, common Steam and GOG installation paths, and several local game folders. To choose the Terraria installation folder or its **Content** or **Images** subfolder yourself, click **Select manually…**. TerraSprite checks for `Item_1.xnb`, remembers the local path, and opens the catalog. To switch installations, open **Create Atlas** again. When you reopen a project, the browser shows **Modified**. Click **All** to see the full catalog. Use the squares and lines buttons to switch between grid and list views, and choose **A-Z** or **Z-A** to sort by name. The search box on the right accepts file and folder names. TerraSprite generates thumbnails on demand.
+3. Select a texture. Add a transparent layer with **Layer → New layer** or Ctrl+N. The top layer appears above the others. TerraSprite uses normal blending. **View original** displays the XNB in read-only mode.
+4. In the browser, hold **Ctrl** and scroll over the textures to resize thumbnails in grid or list view. On the canvas, scroll to zoom and drag with the middle mouse button to pan. Alt-click to sample the visible color. Hold **Ctrl+Z** to undo several changes, or use **Ctrl+Y** or **Ctrl+Shift+Z** to redo them. Key repeat follows your Windows keyboard settings and works with custom shortcuts too. Right-click a color in the **Color** panel to add it to the project palette.
+5. TerraSprite opens recognized sprite sheets one frame at a time. Select a thumbnail in the timeline or use the left and right arrow keys. To play or pause the animation, use the timeline button or **Frame → Play / Pause**. Pause playback before painting. C and V copy and paste the active layer's frame between cells of the same size. Empty cells remain available for editing. Under **Frames**, choose automatic detection, the full sheet, or a grid with an exact number of rows and columns. TerraSprite stores the frame layout and preview frame rate locally for each texture. Terraria controls playback speed in the game.
+6. Ctrl+S saves both the composite PNG and the editable layers. Click the folder labeled with the project name to return to the browser. From there, **Steam Workshop** lets you open the resource pack folder or launch Terraria through Steam. Test the pack, then publish it through Workshop → Publish Resource Packs. Publishing directly from an external application requires [Steamworks permissions](https://partner.steamgames.com/doc/features/workshop/implementation).
+
+## Canvases and tabs
+
+Each sprite opens in a tab with a thumbnail and a close button. Click **Home** or press Ctrl+O to return to your projects while keeping your canvases open. You can open textures from several projects at once. Opening the same file from the same project again brings back its tab, complete with history, zoom level, selection, and layers. If you have many tabs, scroll over the tab bar or open **…** to choose from all open canvases.
+
+The active tab rises from the editor's top edge and stays open along the bottom. Drag a tab's name or thumbnail to reposition it. You'll see the new order before you release the mouse button. If the tabs extend beyond the bar, hold the pointer near either end to scroll. Press Esc or release the mouse button outside the bar to cancel. The active canvas keeps its history and unsaved changes.
+
+When you have unsaved changes, the X on the tab turns into a solid circle the same color as the file name. Save with **File → Save** or Ctrl+S to bring back the X. To close a tab, click the X or circle, or middle-click the tab. Ctrl+W closes the active tab. If you have unsaved changes, you can save them, discard them, or cancel. When you exit from any screen, TerraSprite checks all open tabs.
+
+## Files and backups
+
+- Local resource packs are stored in `Documents/My Games/Terraria/ResourcePacks/TerraSprite-Name`. Projects from the C# version that use the same prefix are compatible. Existing PNGs open as a single layer.
+- TerraSprite stores `.tsl` layer files and palettes in `%LOCALAPPDATA%/TerraSprite/TerraSprite-Name`. Copy both folders to move a project. If you rename the folders, rename both together. If you edit a PNG outside TerraSprite and it no longer matches the layers, the editor protects it from being overwritten. To import the PNG as the base layer, move the corresponding `.tsl` file to a backup location.
+- TerraSprite reads the original XNB files without modifying them. The **Modified** filter counts existing PNGs even if their pixels match the original.
+- Each user needs the files from their own game installation. The atlas stores the path and reads the XNB files in their original location. The repository excludes XNB files, and the GitHub build rejects any XNB files added to version control.
+
+## Windows updates
+
+At startup, TerraSprite checks the latest commit on its GitHub branch in the background. A download icon appears after **View** when a newer commit has a published executable. Save or close any documents with pending changes, then click the icon. TerraSprite downloads and verifies the update, replaces the executable, and restarts. You can cancel the download. If the new executable fails to launch during the update, TerraSprite tries to restore the previous file.
+
+The `.github/workflows/windows.yml` workflow runs the tests and builds the application on Windows. On the default branch, it publishes **TerraSprite.exe** under the tag `build-<SHA>`. At build time, TerraSprite reads the repository, branch, and commit from `GITHUB_REPOSITORY`, `GITHUB_REF_NAME`, and `GITHUB_SHA`. Local builds without this information check the default branch of [FranAdrian/TerraSprite](https://github.com/FranAdrian/TerraSprite) and can update to the first build published for the current commit. To distribute updates, you need a public release, GitHub Actions enabled, and write permission to publish releases. The editor keeps working offline.
+
+## Development
+
+Use stable Rust for Windows x64 and the Windows SDK from a Visual Studio Developer Command Prompt with `rc.exe` on your PATH, or use Rust GNU with MinGW and `windres`. The build script detects the optional local development environment. Close TerraSprite before replacing the executable.
+
+```powershell
+.\build.ps1
+cargo test --release --locked
+cargo test --release --locked -- --include-ignored --nocapture
+```
+
+The second test command requires Terraria to be installed in Steam's default location. The UI test runs egui without opening any windows and uses a temporary project and a local texture.
+
+The tool and control icons include adaptations of [Pixelarticons 2.4.2](https://github.com/halfmage/pixelarticons) by Gerrit Halfmann. See `PIXELARTICONS-LICENSE.txt` for the MIT license.
+
+## Customizing the interface
+
+Go to **Edit → Preferences → General → Interface scale**. Choose **Automatic** to match the monitor or set a percentage independently of Windows. Each increase of 50 percentage points adds one screen pixel to the thickness of letters, icons, and borders. At 100%, they use two pixels. At 150%, they use three. If the window is too small, TerraSprite temporarily reduces the scale to fit. Click **Save** to keep your setting or **Cancel** to restore the previous one.
+
+Under **Edit → Interface icons**, choose a 16 × 16 PNG and edit it on the 1 × 1 grid. Press Ctrl+S to update the interface. To bring back the design built into the executable, click **Restore original** and save.
+
+TerraSprite saves edited icons in `%LOCALAPPDATA%\TerraSprite\icons`. **Open folder** exports any missing PNGs. If an `assets/icons` folder already exists next to the executable, TerraSprite keeps using it to preserve your earlier customizations. If you edit the icons in another program, click **Reload PNGs**. White icons with transparent backgrounds take on the theme color. Multicolor icons keep their original colors. Use **application.png** to customize the logo on Home and in the window. The build embeds the original icons from `src/default-icons`.
+
+Edit **TerraSpriteLogo.aseprite** in the project root and run **.\build.ps1**. Cargo combines the visible layers of the first frame to generate the 64 × 64 px PNG for the window and new project covers, the 16 × 16 px Home icon, and all seven resolutions in the executable's ICO file. The Windows and Home icons use the white silhouette. On light backgrounds, the Home icon gets a contrasting outline. Project covers keep the source file's colors. The smaller sizes are tuned to preserve the branches of the 64 × 64 tree. Existing covers and custom versions of **application.png** stay intact. To link the Home icon back to the original logo, open **Edit → Interface icons → TerraSprite**, click **Restore original**, and save.
+
+## Project icon and tools
+
+On **Home**, **New** appears first. Hover over a project card to reveal the outlined options button. Click the three dots in the upper-left corner of the image and choose **Edit image** to open it on the canvas. Clicking anywhere else on the card opens the texture browser. Click the TerraSprite logo to return to Home. Each new project starts with the 64 × 64 px logo. Saving updates `icon.png` in the resource pack's root folder and `project-icon.tsl` in the project's local data folder. The card refreshes when you return to My projects. The icon doesn't count as a modified texture.
+
+On the bar above the canvas, **View original** (O) displays the unedited texture and a flashing notice. To resume editing, click the notice, press the shortcut again, or turn off the button. The **Frames** camera button lets you split a sprite sheet into frames. Toggle the grid with **View → Grid** or Ctrl+G. The eye next to the pencil or eraser size controls the stroke preview. Adjust pencil transparency with **Alpha** in the Color panel.
+
+In 2×2 mode, brushstrokes align with the canvas origin. Choose 1×1 for individual pixel edits. The bucket compares the upper-left pixel of each block. If a block extends past an edge because the canvas has an odd width or height, the tool paints only the available pixels. Use B for the pencil, E for the eraser, G for the bucket, and I for the eyedropper.
+
+The bucket (**G**) and magic wand (**W**) each have a **Contiguous** checkbox and a **Tolerance** slider on the properties bar. Each tool remembers its own settings in the open document.
+
+- **Contiguous** is on by default. It includes only cells connected along a shared edge. Clear the checkbox to include separate areas of the same color on the current layer and frame. The bucket stays within the selection. The wand combines the result with the existing selection according to the active selection mode.
+- **Tolerance** starts at 0 for an exact match. Drag the slider or type a value from 0 to 255. The value sets how far each channel (red, green, blue, and alpha) can differ from the starting pixel. At 255, all colors match.
+
+Hover over the canvas with the bucket or wand to see the affected area before you click. The highlight flashes in the theme's accent color and follows the grid, symmetry, and tool settings. The preview leaves the image and history unchanged.
+
+With the pencil or eraser selected, choose the **square** or **round** tip next to the symmetry controls. Hold **Ctrl** and scroll over the canvas to change the brush size without changing the zoom level. You can also drag the **1px** value or click it to enter a size from 1 to 64 cells. Custom brushes scale in whole-number steps. Each tool remembers its shape and size on the open canvas. In 2×2 mode, size 1 covers 2×2 pixels and size 3 covers 6×6. Square and round tips look identical at sizes 1 and 2. The round shape becomes distinct at 3 cells.
+
+To save a brush, select its shape and press **Ctrl+B** or click the pencil icon with a plus sign. The new tip appears next to the round tip. Click the thumbnail to see the saved tips and choose one for the pencil or eraser. TerraSprite stores the shapes in **%LOCALAPPDATA%/TerraSprite/brushes.json** and shares them across projects. It saves identical shapes only once.
+
+To delete a tip, **right-click** its thumbnail on the bar or in the drop-down menu. Check the preview, then click **Delete** or **Cancel**. Deleting a brush removes it from every project. Tools that used it switch to the square tip. Existing strokes stay intact.
+
+## Thumbnails and the pencil
+
+Thumbnails for recognized sprite sheets show the first visible frame and a count of nonempty frames. Hover over a thumbnail to play the frames at 8 fps. TerraSprite uses fixed cell sizes for known formats. For other vertical strips, it estimates frame boundaries from transparency. An irregular sheet may appear in full or have inaccurate frame boundaries. The editor uses the layout detected in the source texture. Manual layout changes in the editor leave the thumbnail unchanged.
+
+On the canvas, the cursor shows the active tool's icon. The pencil and custom brushes use a pixelated **+** with a transparent center. Hold **Alt** to show the eyedropper or **Ctrl** to show the move icon.
+
+Before you click, the pencil previews how the stroke will look on the active layer, taking into account the layers above it and their opacity. The preview leaves the file and history unchanged.
+
+The interface uses TerraSprite UI, a font ten pixel rows high, included in `fonts/TerraSpriteUI.ttf`. To change the glyphs, edit the patterns in `fonts/build_ui_font.py` and run the script with Python 3 before building. The text tool still uses [Jersey 10](https://fonts.google.com/specimen/Jersey+10) by The Soft Type Project, licensed under the SIL Open Font License. See `fonts/Jersey10-OFL.txt`.
+
+The translation columns in `locales/ui.txt` are ordered from left to right by language, starting with Spanish, followed by English, Chinese, Hindi, Arabic, French, Bengali, and Portuguese. The bundled `TerraSpriteScripts.ttf` font subset comes from [Noto Sans SC, Arabic, Bengali, and Devanagari](https://github.com/google/fonts/tree/main/ofl). The `fonts` folder includes the SIL OFL licenses. HarfBuzz shapes labels in complex scripts before packaging. The canvas text editor and user-entered names support a limited set of characters.
+
+To add Chinese characters or new words in complex scripts, install the Python packages `fonttools` and `uharfbuzz`. Copy the four variable fonts from the `notosanssc`, `notosansarabic`, `notosansbengali`, and `notosansdevanagari` directories in Google Fonts into `target/font-source`. Name them `SC.ttf`, `Arabic.ttf`, `Bengali.ttf`, and `Devanagari.ttf`, respectively. Run `python fonts/build_scripts.py` and keep both the generated font and `fonts/words.txt`. These files are included so regular builds only require Rust and the Windows build tools.
+
+## Settings
+
+On Home or in the texture browser, **Ctrl+N** opens the new project dialog even when you have documents open. In the editor, **Ctrl+N** adds a layer and **Ctrl+Shift+N** opens the new project dialog. If you customize these shortcuts in Preferences, TerraSprite uses your assignments.
+
+The menu bar stays visible on the projects screen, in the browser, and in the editor. Clicking or scrolling outside a menu and its submenus closes them without affecting the canvas. Under **File**, you can create a project (Ctrl+Shift+N), go to My projects (Ctrl+O), save (Ctrl+S), and close a texture (Ctrl+W). **Edit** contains the undo history, clipboard options, fill and stroke commands, transformations, color adjustments, and text tools. Interface icons, keyboard shortcuts, and preferences are at the bottom of the menu. **Sprite** contains canvas size, sprite sheet display options, and tools. **Layer**, **Frame**, **Selection**, and **View** each provide their own controls.
+
+**Edit → New brush** turns the shape of the selection into a brush. Choose **Custom** for the pencil or eraser to use that shape again. Select a square or round tip to return to regular size adjustments. **Sprite → Single-cell brush** resets the active tool's tip. **New sprite from selection…** saves a cropped PNG that combines the visible layers. **Insert text…** creates a pixel layer you can move as a selection.
+
+Under **Edit → Preferences → Canvas**, set the default grid size, pencil preview, grid visibility, and transparency background. Under **Edit → Preferences → General** (F10), choose Light (the default), Midnight, Violet, or Forest, or customize the six colors. In Keyboard shortcuts, click the shortcut you want to change and press the new key combination. Esc cancels the assignment. TerraSprite rejects duplicate shortcuts. Click Save to store your changes in `%LOCALAPPDATA%/TerraSprite/settings.json`. Cancel restores the previous appearance. This guide uses the default shortcuts.
+
+## Color adjustments
+
+Under **Edit → Adjustments**, you can change **Brightness/Contrast**, **Hue/Saturation** (Ctrl+U), and **Color curve** (Ctrl+M). All three affect the active layer in the current frame and preserve transparency. If there is a selection, only the selected pixels change.
+
+To adjust a slider's numeric value, press and hold the number, then drag horizontally or vertically. The pointer disappears while you hold the number and reappears in the same spot when you release it. Hold Shift for fine adjustments or click to type the value.
+
+In the curve editor, choose **RGB** or an individual channel. Click to add a point, then drag it or enter its input and output values from 0 to 255. Right-click an interior point to remove it. You can move the endpoints vertically.
+
+Turn off **Preview** to compare your changes with the original. **Reset** returns the controls to their initial values. **Cancel** or Esc discards the edit. **Apply** confirms the result as a single step you can undo with Ctrl+Z.
+
+## Icon size and color
+
+With the project icon open, choose **Sprite → Canvas size**. Set the width and height to any value from 1 to 2048 px and choose an anchor point. Enlarging the canvas adds transparent space. Shrinking it crops all layers. The artwork keeps its original scale. Ctrl+Z undoes the change and Ctrl+S saves it. Terraria textures keep their original dimensions.
+
+The left panel contains the palette and the color picker, with controls for saturation, lightness, hue, and alpha. Right-click a swatch to edit or delete it. The tools are on the right toolbar.
+
+## Selections and shapes
+
+The rectangular selection, lasso, and magic wand outline the cell under the cursor until you click. **Invert selection** (Ctrl+Shift+I), next to **Deselect**, selects all previously unselected cells in the frame and deselects the rest.
+
+Use **Selection**, **Sprite → Tools**, or the buttons on the right. M selects a rectangle, L draws a lasso, and W selects by color on the active layer. The brush, eraser, bucket, and shape tools work only within the selection when one exists. D moves the selection or, if there is none, the contents of the active layer in the current frame. Anything that extends beyond the frame gets cropped.
+
+With the rectangular selection, lasso, or magic wand active, choose a mode using the four buttons above the canvas or the **Selection** menu. Use **Shift + left-click** to add and **Shift + right-click** to subtract. You can also drag. These gestures preserve your chosen mode for the next selection. With **Transform** (D) active, the four buttons stay visible and the transform controls stay in place. The dotted outline moves up and to the right as you preview the selection. Release the mouse button to confirm the new selection.
+
+**Ctrl+Z** undoes selection changes and pixel edits. **Ctrl+Y** and **Ctrl+Shift+Z** redo them. Each gesture counts as a single step. You can also restore a selection after deselecting, switching frames, or changing the grid size. Selection changes alone don't mark the file as modified.
+
+| Key | Mode | Result |
+| --- | --- | --- |
+| 1 | Replace | Uses only the new area. |
+| 2 | Add | Combines the new area with the previous selection. |
+| 3 | Subtract | Removes the area you just marked from the selection. |
+| 4 | Intersect | Keeps only the area shared by both selections. |
+
+Using one of these shortcuts while another tool is active switches to rectangular selection. You can reassign them under **Edit → Keyboard shortcuts**.
+
+**Ctrl+C** or **C** copies the selection from the active layer to the Windows clipboard as an image with transparency. **Ctrl+Shift+C** copies the combined visible layers. With no selection, TerraSprite copies the entire frame.
+
+Use **Ctrl+V** or **V** to paste into the active layer of any frame, file, or project. **Ctrl+Shift+V** creates a new layer for the pasted content. As long as the clipboard still holds the copy, TerraSprite remembers the original outline and position. If the selection doesn't fit, TerraSprite moves it closer to the canvas origin and crops anything that still extends beyond the canvas. You can also paste images from other applications. Drag with **Transform** to reposition the content.
+
+Ctrl+D or Esc clears the selection. Delete erases its contents. Switching frames or changing the grid size clears the selection.
+
+**U** draws lines. Hold **Shift** while dragging to snap the line to 45° increments in all eight directions. Release Shift before releasing the mouse button to return to a free angle.
+
+**R** draws rectangles and **A** draws ellipses. Press the active shape's key again or click its icon again to switch between outline and fill. Each shape remembers its mode in the document and displays the corresponding icon in the same position. Turn on **Square** or **Circle** next to the symmetry controls to keep the width and height equal. You can also hold Shift as you release the mouse button. In 2×2 mode, each cell acts as a single unit, and the wand compares its upper-left pixel.
+
+## Transform
+
+Pause playback and choose a visible, unlocked layer. Use **Transform** (D), rectangular selection, the lasso, or the magic wand. Drag the dotted outline between the handles to move the selection and its pixels together. The handle at the midpoint of each side changes only the width or height. The corner handles adjust both. The double-headed arrow shows the axis. For small selections, the handles move away from the outline to keep the center accessible. To rotate, move the pointer just outside the edge until a curved arrow appears, then drag around the center. Once you start rotating, hold **Shift** to snap to 15° increments. Release the mouse button to confirm or press **Esc** to cancel.
+
+After the selection modes, you'll find icons for rotating 90° in either direction, flipping horizontally or vertically, entering an angle in degrees, creating a brush, deselecting, and inverting the selection. Transformations follow the active grid. Anything outside the frame gets cropped. **Ctrl+Z** undoes the entire gesture.
+
+When you reset keyboard shortcuts, confirm the change in the pop-up window and save your preferences to apply the defaults.
+
+## Colors and panels
+
+In **Layers**, click a name to make that layer active. Click the eye in a layer's row to show or hide it, or click the padlock to lock or unlock its pixels. Double-click the name to rename the layer and adjust its opacity.
+
+If you use a tool on a hidden or locked layer, a warning flashes above the canvas. Use the eye or padlock in the Layers panel to resume painting.
+
+The thumbnail next to a layer's name shows its contents in the current frame, even when the layer is hidden. Right-click a thumbnail, a name, the header, or an empty area of the panel and choose **Hide layer thumbnails** or **Show layer thumbnails**. TerraSprite saves this preference with the panel layout.
+
+Drag a layer's name and drop it where the colored line appears. Move the pointer near the top or bottom edge to scroll through a long list. Press Esc or release the mouse button outside the list to cancel. Ctrl+Z undoes the entire move.
+
+The three buttons at the bottom of the panel create, duplicate, and delete layers. You can also right-click a layer's name or use the **Layer** menu. To delete a layer, first unlock it and make sure the document has at least one other layer.
+
+With the pencil, bucket, and shape tools, the left mouse button applies the primary color and the right button applies the secondary color, which starts out transparent. The eyedropper assigns the sampled color to the mouse button you click. To restore transparency, right-click **Secondary** and choose **Make transparent**.
+
+Hold **Ctrl** and scroll over the palette panel to resize the square swatches. Scrolling without Ctrl moves through the list. TerraSprite saves the swatch size with the panel layout.
+
+Under **View → Panels**, check the panels you want to see. Clicking the **X** on a floating panel hides it. When you show it again, it returns to its previous position. The timeline appears in documents with multiple frames. Keyboard shortcuts keep working when a panel is hidden. **Reset panels** shows all panels in their original positions.
+
+Go to **View → Layouts → Save as…** and give your workspace a name. Choose a layout from the list to apply it. **Rename layout…** changes its name, and **Update layout** overwrites the selected copy with the current layout. Saved layouts are shared across projects and stored in `%LOCALAPPDATA%\TerraSprite\panel-layouts.json`.
+
+Drag a panel header toward the center to let the panel float, or to an edge to dock it. As you undock a panel, it resizes to fit its contents while you drag. If a list is longer than the available space, you can scroll through it. On either side of the window, drop the panel close to the edge to use the full-height outer column or slightly farther in to use the inner column. You can also right-click the header and choose **Outer left** or **Outer right**. Drag the dividers to resize docked panels. On a floating panel, drag any edge to adjust its width or height, or drag a corner to change both. The upper-right corner indicator stays visible. Panels without titles have a horizontal six-dot handle. TerraSprite saves the layout in `%LOCALAPPDATA%\TerraSprite\panels.json`.
+
+**Hold Ctrl and drag with the left mouse button** to move the entire active layer in the current frame along the selected grid. Pixels moved outside the frame get cropped. Ctrl+Z undoes the move.
+
+**Alt + left-click** samples the visible color and sets it as the primary color. **Alt + right-click** sets it as the secondary color. Both actions preserve transparency and keep the current tool active.
+
+To pan the canvas, choose **Hand** (H), hold **Space** while dragging with the left mouse button, or drag with the middle mouse button. The hand closes as you drag. Pressing and releasing Space leaves animation playback unchanged.
+
+Each project remembers its primary and secondary colors. The primary color starts as opaque black and the secondary color as transparent. Use the dotted handle to move the toolbar. To arrange the tools in a single column, narrow the sidebar or floating panel.
+
+## Startup and view
+
+TerraSprite starts maximized. Press **F11** or choose **View → Full screen** to enter or leave full-screen mode. You can also use the **Full screen now** checkbox under **Edit → Preferences → General**. The change takes effect immediately. The separate **Window at startup** setting controls how TerraSprite opens the next time you launch it.
+
+When you open a project, the texture browser selects **Modified**. Click **All** to access the full catalog.
+
+In **Modified**, right-click a thumbnail or a row in the list.
+
+- **Show in Atlas** opens **All**, clears the search, and highlights the texture for a few seconds.
+- **Add to favorites** marks the texture with a star. **Remove from favorites** clears the star. Each project keeps its own favorites, which appear first in both views. **Recent** sorts each group by the last save date. You can also choose **A-Z** or **Z-A**.
+- **Delete** asks for confirmation before removing the PNG, its layers, and its frame settings from the project. If there are unsaved changes, you can cancel or discard the changes and close that tab. The original Terraria XNB stays intact.
+
+**View** includes Fit canvas (F), Grid, View original, and Reset panels. You can customize both **Redo** shortcuts and the **Full screen** shortcut under **Edit → Keyboard shortcuts**.
+
+### Managing projects on Home
+
+Hold **Ctrl** and scroll over the project cards to resize them. **Open folder** takes you to the selected resource pack's folder in `ResourcePacks`. Use a card's three-dot menu to edit the project image, rename or duplicate the project, open its folder, or delete it. A duplicate includes the saved layers and colors. Once you confirm deletion, TerraSprite keeps the pack and local data in `%LOCALAPPDATA%\TerraSprite\Eliminados`. If your Documents folder is on another drive, TerraSprite stores the pack in `TerraSprite-Eliminados` next to `ResourcePacks` and keeps the local data in `Eliminados`.
+
+### Trash
+
+On Home, click **Trash** next to **My projects**. Hold **Ctrl** and scroll to adjust the thumbnail size independently of the Home view. The most recently deleted projects appear first. Click **Restore** to recover the pack, its layers, and its settings. You can change the name before restoring to avoid overwriting an existing project. **Delete… → Delete forever** permanently removes the selected project and its local data.
+
+### Contrast
+
+Under **Edit → Preferences → General**, turn on **Automatic text and icon contrast** to keep text readable against each background. If the contrast ratio falls below 4.5:1, TerraSprite chooses black or white, whichever gives greater contrast. Monochrome icons adapt to each button's background, including when you hover over a button or select a tool. Multicolor icons keep their colors. Disabled transform controls dim according to the background so you can distinguish them from active controls. This setting preserves your original colors, and you can turn it off at any time.
+
+### Project palettes
+
+The selector above the swatches changes the active palette for all canvases in a project. The three-dot button lets you create, rename, duplicate, and delete palettes. Duplicating a palette selects the new, independent copy. If you delete the last palette, the project keeps an empty one.
+
+TerraSprite saves your changes and the selected palette in `palettes.json` in the project's data folder. For older projects, it reads the first palette from `palette.json` and leaves that file intact.
+
+Drag a swatch to its new position. Nearby colors shift to preview the result. Release the mouse button to save the new order. To cancel, press Esc or release the mouse button outside the grid. To move the entire panel, drag the six-dot handle in the header.
+
+**Palette → Generate from texture** collects colors from visible layers across all frames, including unsaved changes. It keeps semitransparent colors and skips fully transparent pixels. When generating or importing colors, choose **New palette…** to save them separately, **Append new** to add them without duplicates, or **Replace** to replace the colors in the active palette.
+
+Use **Palette → Import palette** and **Palette → Export palette** to exchange PNG, HEX, JSON, and GPL files. PNG stores a strip with one pixel per color. HEX stores one RRGGBB or RRGGBBAA code per line. JSON stores the RGBA channels of each swatch. GPL supports only RGB, so transparency is lost.
+
+### Color, symmetry, and preview
+
+Clicking a swatch changes the active color, initially **Primary**. Click **Primary** or **Secondary** to choose which color the next clicks will change. The border flashes until you choose a swatch or press Esc.
+
+Double-click either color box to compare the previous color with the new one and adjust RGB, HSV, alpha, and the hexadecimal code. **Apply** confirms the changes. **Cancel** keeps the previous color.
+
+Right-click **Primary** or **Secondary** to choose **Add to palette** or **Invert color**. Inverting a color preserves its alpha value. When a color has transparency, the last two digits of its hexadecimal code represent alpha. Right-click a palette swatch to choose **Edit color** or **Delete color** without changing the stroke color.
+
+Above the canvas, the button with the vertical line mirrors the drawing from left to right. The button with the horizontal line mirrors it from top to bottom. The buttons work independently, and you can enable both at once. Drag the handles at either end of a guide to move its axis. Double-click a handle to center that axis, or choose **… → Center both axes** to reset both without turning them off. TerraSprite skips reflections outside the frame. The pencil, eraser, bucket, and shape tools follow the grid and stay within the frame's selection.
+
+The rectangular selection, lasso, and magic wand mirror the area you just marked. The active selection mode combines that area and its reflections with the previous selection. The wand mirrors the shape of the selected region even if the color on the other side is different.
+
+In **Preview**, use the slider or mouse wheel to zoom, drag to pan, and double-click to fit the image again.
+
+
+
+
+
 # TerraSprite 0.2 · Rust para Windows x64
 
 Descarga **TerraSprite.exe** de [GitHub Releases](https://github.com/FranAdrian/TerraSprite/releases) cuando haya una compilación publicada o compílalo con las instrucciones de desarrollo. Colócalo en una carpeta con permiso de escritura y ábrelo. El ejecutable incluye la interfaz, los iconos, las fuentes y los idiomas. Los proyectos y las preferencias se crean en tu perfil de Windows. La versión Rust usa egui y OpenGL. Lee los XNB de Windows v5 Texture2D RGBA directamente con un descompresor LZX en Rust. No requiere XNA ni .NET.
