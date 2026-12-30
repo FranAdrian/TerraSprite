@@ -512,10 +512,11 @@ pub fn draw(p: &Painter, name: &str, center: Pos2, color: Color32) {
     draw_in(p, name, center, Rect::EVERYTHING, color);
 }
 
-pub fn home_logo(ui: &Ui, center: Pos2) {
+pub fn home_logo(ui: &Ui, center: Pos2, feedback: Option<Color32>) {
     let logo = cached(ui.ctx(), "application");
     let v = ui.visuals();
-    if logo.1 == Some(Color32::WHITE)
+    if feedback.is_none()
+        && logo.1 == Some(Color32::WHITE)
         && pixel::legible(Color32::WHITE, v.panel_fill) != Color32::WHITE
     {
         let edge = pixel::legible(v.hyperlink_color, Color32::WHITE);
@@ -536,7 +537,7 @@ pub fn home_logo(ui: &Ui, center: Pos2) {
         &logo,
         center,
         Rect::EVERYTHING,
-        logo.tint(Color32::WHITE),
+        feedback.unwrap_or_else(|| logo.tint(Color32::WHITE)),
     );
 }
 

@@ -273,9 +273,9 @@ pub fn tool(ui: &mut Ui, icon: &str, active: bool, label: &str) -> bool {
     );
     res.on_hover_text(label).clicked()
 }
-pub fn picker(ui: &mut Ui, ink: &mut [u8; 4], hue: &mut f32) {
+pub fn rgb_picker(ui: &mut Ui, rgb: &mut [u8; 3], hue: &mut f32) {
     use egui::ecolor::Hsva;
-    let mut hsv = Hsva::from_srgb([ink[0], ink[1], ink[2]]);
+    let mut hsv = Hsva::from_srgb(*rgb);
     if hsv.s > 0. && hsv.v > 0. {
         *hue = hsv.h
     }
@@ -300,7 +300,7 @@ pub fn picker(ui: &mut Ui, ink: &mut [u8; 4], hue: &mut f32) {
         change = true;
     }
     if change {
-        ink[..3].copy_from_slice(&hsv.to_srgb());
+        *rgb = hsv.to_srgb();
     }
     let paint = ui.painter();
     for x in 0..(width / 4.) as usize {
@@ -338,6 +338,13 @@ pub fn picker(ui: &mut Ui, ink: &mut [u8; 4], hue: &mut f32) {
         );
         paint.rect_stroke(r, 0., Stroke::new(2f32, Color32::WHITE), StrokeKind::Inside);
     }
+}
+
+pub fn picker(ui: &mut Ui, ink: &mut [u8; 4], hue: &mut f32) {
+    let [r, g, b, _] = *ink;
+    let mut rgb = [r, g, b];
+    rgb_picker(ui, &mut rgb, hue);
+    ink[..3].copy_from_slice(&rgb);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.;
         ui.label(tr("Alfa"));
@@ -700,6 +707,9 @@ fn slider_number<T: egui::emath::Numeric>(
                 .send_viewport_cmd(ViewportCommand::CursorPosition(anchor));
         }
     }
+    if focused && hit.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
+        ui.ctx().set_cursor_icon(CursorIcon::None);
+    }
     *value = field;
     hit
 }
@@ -901,7 +911,7 @@ fn drag_number_uses_relative_motion_and_anchors_the_cursor() {
     let (_, hover) = frame(&mut value, vec![Event::PointerMoved(p)]);
     assert_eq!(hover.platform_output.cursor_icon, CursorIcon::Default);
     let (_, down) = frame(&mut value, vec![button(true)]);
-    assert_eq!(down.platform_output.cursor_icon, CursorIcon::Default);
+    assert_eq!(down.platform_output.cursor_icon, CursorIcon::None);
     let (_, out) = frame(
         &mut value,
         vec![
@@ -910,7 +920,7 @@ fn drag_number_uses_relative_motion_and_anchors_the_cursor() {
         ],
     );
     assert_eq!(value, 105);
-    assert_eq!(out.platform_output.cursor_icon, CursorIcon::Default);
+    assert_eq!(out.platform_output.cursor_icon, CursorIcon::None);
     assert!(!out.shapes.iter().any(|s| {
         ctx.tex_manager()
             .read()

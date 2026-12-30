@@ -71,8 +71,17 @@ fn child(ui: &mut Ui, id: impl std::hash::Hash, r: Rect) -> Ui {
     sub.set_clip_rect(r.intersect(ui.clip_rect()));
     sub
 }
+fn resize_feedback(res: &Response, axis: (i32, i32)) {
+    if res.hovered() || res.dragged() || res.is_pointer_button_down_on() {
+        if let Some(pos) = res.ctx.pointer_interact_pos() {
+            icons::resize_cursor(&res.ctx, pos, axis);
+        }
+    }
+}
+
 fn grip(ui: &mut Ui, r: Rect, id: usize, x: bool) -> f32 {
     let res = ui.interact(r, ui.id().with(("split", id)), Sense::drag());
+    resize_feedback(&res, if x { (1, 0) } else { (0, 1) });
     let c = if res.hovered() || res.dragged() {
         ui.visuals().hyperlink_color
     } else {
@@ -391,21 +400,7 @@ impl LayoutState {
                         r.min.y += 5.;
                     }
                 }
-                let d = grip(ui, border, 10 + side, vertical);
-                if d != 0. {
-                    let delta = if matches!(side, 0 | 2 | OUTER_LEFT) {
-                        d
-                    } else {
-                        -d
-                    };
-                    let width = (width + delta).clamp(min, max.max(min));
-                    if side == OUTER_LEFT {
-                        self.left_rail = width;
-                    } else {
-                        self.sizes[side] = width;
-                    }
-                    self.dirty = true;
-                }
+                let mut d = grip(ui, border, 10 + side, vertical);
                 let total = ids.iter().map(|&i| self.weights[i]).sum::<f32>();
                 let axis = if vertical { 1 } else { 0 };
                 let free = (r.size()[axis] - 5. * (ids.len() - 1) as f32).max(1.);
@@ -419,7 +414,21 @@ impl LayoutState {
                         let mut bar = r;
                         bar.min[axis] = block.max[axis];
                         bar.max[axis] = bar.min[axis] + 5.;
-                        let delta = grip(ui, bar, id, !vertical);
+                        let mut delta = grip(ui, bar, id, !vertical);
+                        // At a T-junction resize the rail and its two neighbours together.
+                        let mut center = border.center();
+                        center[axis] = bar.center()[axis];
+                        let joint = Rect::from_center_size(center, Vec2::splat(CORNER))
+                            .intersect(ui.max_rect());
+                        let hit = ui.interact(joint, ui.id().with(("junction", id)), Sense::drag());
+                        let sign = if matches!(side, 0 | 2 | OUTER_LEFT) {
+                            1
+                        } else {
+                            -1
+                        };
+                        resize_feedback(&hit, (1, sign));
+                        delta += hit.drag_delta()[axis];
+                        d += hit.drag_delta()[1 - axis];
                         if delta != 0. {
                             // Leave room for at least one row and the fixed layer buttons.
                             let min = |pane| {
@@ -434,6 +443,20 @@ impl LayoutState {
                         }
                         r.min[axis] = bar.max[axis];
                     }
+                }
+                if d != 0. {
+                    let delta = if matches!(side, 0 | 2 | OUTER_LEFT) {
+                        d
+                    } else {
+                        -d
+                    };
+                    let width = (width + delta).clamp(min, max.max(min));
+                    if side == OUTER_LEFT {
+                        self.left_rail = width;
+                    } else {
+                        self.sizes[side] = width;
+                    }
+                    self.dirty = true;
                 }
             };
             let key = Id::new(("dock", side));
@@ -492,9 +515,14 @@ impl LayoutState {
             let zone = handle.anchor_size(handle.pos_in_rect(&r), size);
             let key = ui.id().with(("resize", handle));
             let response = ui.interact(zone, key, Sense::drag());
-            // Always show the upper-right grip. Reveal the others on hover.
-            let corner = !handle.0.contains(&Align::Center);
-            if handle == Align2::RIGHT_TOP || (corner && (response.hovered() || response.dragged()))
+            let direction = |align| match align {
+                Align::Min => -1,
+                Align::Center => 0,
+                Align::Max => 1,
+            };
+            resize_feedback(&response, (direction(handle.x()), direction(handle.y())));
+            if handle == Align2::RIGHT_BOTTOM
+                || (handle == Align2::LEFT_BOTTOM && (response.hovered() || response.dragged()))
             {
                 for row in 0..3 {
                     for col in 0..(3 - row) {
@@ -506,11 +534,7 @@ impl LayoutState {
                             } else {
                                 r.right() - dx - pixel::UNIT
                             },
-                            if top {
-                                r.top() + dy
-                            } else {
-                                r.bottom() - dy - pixel::UNIT
-                            },
+                            r.bottom() - dy - pixel::UNIT,
                         );
                         ui.painter().rect_filled(
                             Rect::from_min_size(point, Vec2::splat(pixel::UNIT)),
@@ -673,19 +697,21 @@ impl LayoutState {
                     tr("Vista"),
                     tr("Paneles")
                 ));
-            let fill = if hit.hovered() {
-                Color32::from_rgb(198, 53, 61)
-            } else {
-                bg
-            };
-            ui.painter().rect_filled(close, 0., fill);
-            icons::draw_in(
-                ui.painter(),
-                "menus/close",
-                close.center(),
-                close,
-                pixel::legible(ui.visuals().text_color(), fill),
-            );
+            if ui.rect_contains_pointer(r) {
+                let fill = if hit.hovered() {
+                    Color32::from_rgb(198, 53, 61)
+                } else {
+                    bg
+                };
+                ui.painter().rect_filled(close, 0., fill);
+                icons::draw_in(
+                    ui.painter(),
+                    "menus/close",
+                    close.center(),
+                    close,
+                    pixel::legible(ui.visuals().text_color(), fill),
+                );
+            }
             if hit.clicked() {
                 self.hidden[id] = true;
                 self.dirty = true;
@@ -798,7 +824,13 @@ fn resize_floating_panels_from_all_sides_and_corners() {
                         ui.allocate_response(ui.available_size(), Sense::click_and_drag());
                     })
                 });
-                assert_eq!(output.platform_output.cursor_icon, CursorIcon::Default);
+                if pressed == Some(true) || ctx.input(|i| i.pointer.primary_down()) {
+                    assert_eq!(output.platform_output.cursor_icon, CursorIcon::None);
+                    assert!(output
+                        .shapes
+                        .iter()
+                        .any(|s| matches!(&s.shape,Shape::Mesh(m) if m.vertices.len() >= 160)));
+                }
                 dock.windows[id]
             };
             let p = pos2(520. + x * 117., 360. + y * 108.);
@@ -913,7 +945,11 @@ fn dock_drag() {
                 ui.label("Panel");
             })
         });
-        assert_eq!(output.platform_output.cursor_icon, CursorIcon::Default);
+        if pos.y == 210. && ctx.input(|i| i.pointer.primary_down()) {
+            assert_eq!(output.platform_output.cursor_icon, CursorIcon::None);
+        } else if pos.y != 210. {
+            assert_eq!(output.platform_output.cursor_icon, CursorIcon::Default);
+        }
         palette
     };
     layout.content[1] = vec2(194., 128.);
@@ -1057,6 +1093,69 @@ fn compact_windows_fit_controls_and_hide_independently() -> Result<()> {
     saved.reset();
     assert_eq!(saved.hidden, [false; 6]);
     Ok(())
+}
+
+#[test]
+fn dock_junction_moves_both_dividers() {
+    let ctx = Context::default();
+    let mut layout = LayoutState::default();
+    layout.hidden = [true, false, false, true, true, true];
+    let at = pos2(215., 400.);
+    let mut frame = |pos, press| {
+        let mut events = vec![Event::PointerMoved(pos)];
+        if press {
+            events.push(Event::PointerButton {
+                pos,
+                pressed: true,
+                button: PointerButton::Primary,
+                modifiers: Modifiers::NONE,
+            });
+        }
+        ctx.run(
+            RawInput {
+                events,
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200., 800.))),
+                ..Default::default()
+            },
+            |ctx| layout.show(ctx, false, |_, _, _| {}),
+        )
+    };
+    frame(at, false);
+    let over = frame(at, false);
+    assert_eq!(over.platform_output.cursor_icon, CursorIcon::None);
+    frame(at, true);
+    let dragged = frame(at + vec2(20., 32.), false);
+    assert_eq!(dragged.platform_output.cursor_icon, CursorIcon::None);
+    assert!(layout.sizes[0] > 230.);
+    assert!(layout.weights[1] > 1. && layout.weights[2] < 1.);
+}
+
+#[test]
+fn floating_close_follows_panel_hover() {
+    let ctx = Context::default();
+    let mut layout = LayoutState::default();
+    layout.windows[1] = [350., 150., 220., 260.];
+    layout.side[1] = FLOAT;
+    let mut has_close = |pos| {
+        let out = ctx.run(
+            RawInput {
+                events: vec![Event::PointerMoved(pos)],
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200., 800.))),
+                ..Default::default()
+            },
+            |ctx| layout.show(ctx, false, |_, _, _| {}),
+        );
+        out.shapes.iter().any(|s| {
+            ctx.tex_manager()
+                .read()
+                .meta(s.shape.texture_id())
+                .is_some_and(|m| m.name == "menus/close")
+        })
+    };
+    has_close(Pos2::ZERO);
+    assert!(!has_close(Pos2::ZERO));
+    assert!(has_close(pos2(400., 300.)));
+    assert!(!has_close(pos2(790., 300.)));
 }
 
 #[test]

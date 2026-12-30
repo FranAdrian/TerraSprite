@@ -206,8 +206,21 @@ impl Editor {
             ui.ctx().request_repaint();
         }
         ui.spacing_mut().scroll.floating = false;
+        // Decide from the full panel, never from the scroll area's animated
+        // inner width. Otherwise shrinking the squares can hide the scrollbar,
+        // making them expand again on the very next frame.
+        let count = book.current().colors.len();
+        let width = ui.available_width();
+        let (cols, pitch) = swatch_grid(width, zoom);
+        let full_height = count.div_ceil(cols) as f32 * pitch - pixel::UNIT;
+        let grid = if full_height > ui.available_height() {
+            swatch_grid(width - ui.spacing().scroll.allocated_width(), zoom)
+        } else {
+            (cols, pitch)
+        };
         let changed = ScrollArea::vertical()
             .id_salt(("samples", &lib.state, book.active))
+            .min_scrolled_height(0.)
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 if lib.palettes.current().colors.is_empty() {
@@ -219,20 +232,19 @@ impl Editor {
                         self.palette_action = Some(PaletteAction::Import);
                     }
                 }
-                self.swatches(ui, lib, zoom)
+                self.swatches(ui, lib, grid)
             })
             .inner;
         switched || changed
     }
 
-    fn swatches(&mut self, ui: &mut Ui, lib: &mut Library, zoom: i32) -> bool {
+    fn swatches(&mut self, ui: &mut Ui, lib: &mut Library, (cols, pitch): (usize, f32)) -> bool {
         let px = pixel::UNIT;
         let width = ui.available_width();
-        let (cols, pitch) = swatch_grid(width, zoom);
         let side = pitch - px;
         let count = lib.palettes.current().colors.len();
         let rows = count.div_ceil(cols);
-        let (_, area) = ui.allocate_space(vec2(width, rows as f32 * pitch));
+        let (_, area) = ui.allocate_space(vec2(width, (rows as f32 * pitch - px).max(0.)));
         let clip = ui.clip_rect();
         let first = ((clip.top() - area.top()) / pitch).floor().max(0.) as usize * cols;
         let last = ((clip.bottom() - area.top()) / pitch).ceil().max(0.) as usize * cols;
@@ -565,6 +577,66 @@ impl Editor {
         });
         changed
     }
+}
+
+#[test]
+fn swatches_stay_still_at_the_scrollbar_threshold() -> Result<()> {
+    let ctx = Context::default();
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut lib = Library::new(
+        root.join("pack"),
+        root.join("src"),
+        root.join("data"),
+        ctx.clone(),
+    );
+    let mut editor = Editor::open(&lib, ICON.into(), &ctx)?;
+    let mut state = serde_json::to_value(dock::LayoutState::default())?;
+    state["swatch_zoom"] = 10.into();
+    let mut panels = serde_json::from_value(state)?;
+    let first = lib.palettes.current().colors[0];
+    // Two columns of four large samples. At these heights, the wide layout
+    // overflows but the same layout with room for a scrollbar fits.
+    for width in [169., 171., 168., 170.] {
+        for height in (281..310).step_by(3) {
+            let mut sizes = Vec::new();
+            for _ in 0..6 {
+                let output = ctx.run(
+                    RawInput {
+                        screen_rect: Some(Rect::from_min_size(
+                            Pos2::ZERO,
+                            vec2(width, height as f32),
+                        )),
+                        predicted_dt: 0.25,
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
+                            editor.palette_panel(ui, &mut lib, &mut panels);
+                        });
+                    },
+                );
+                let side = output
+                    .shapes
+                    .iter()
+                    .find_map(|s| match &s.shape {
+                        Shape::Mesh(m)
+                            if m.vertices.len() == 4 && m.vertices[0].color.to_array() == first =>
+                        {
+                            Some(m.calc_bounds().width())
+                        }
+                        _ => None,
+                    })
+                    .unwrap();
+                sizes.push(side);
+            }
+            assert!(
+                sizes.iter().all(|s| *s == sizes[0]),
+                "{width} x {height}: {sizes:?}"
+            );
+        }
+    }
+    Ok(())
 }
 
 #[test]

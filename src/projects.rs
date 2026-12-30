@@ -4,6 +4,7 @@ use anyhow::{ensure, Context as _};
 #[derive(Clone, Copy, PartialEq)]
 pub enum Operation {
     EditImage,
+    EditInfo,
     Rename,
     Copy,
     Delete,
@@ -84,8 +85,68 @@ fn white_silhouette(img: &RgbaImage) -> bool {
 pub struct Prompt {
     path: PathBuf,
     op: Operation,
-    original: String,
-    input: String,
+    original: PackInfo,
+    draft: PackInfo,
+}
+
+#[derive(Clone, Default, PartialEq)]
+struct PackInfo {
+    name: String,
+    author: String,
+    description: String,
+    major: u32,
+    minor: u32,
+}
+
+fn read_pack(path: &Path) -> Result<serde_json::Value> {
+    let bytes = fs::read(path.join("pack.json"))?;
+    let meta: serde_json::Value =
+        serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes))?;
+    ensure!(meta.is_object(), tr("pack.json no es válido."));
+    Ok(meta)
+}
+
+impl PackInfo {
+    fn load(dir: &Path) -> Result<Self> {
+        let meta = read_pack(dir)?;
+        let version = |part: &str, fallback| {
+            meta["Version"][part]
+                .as_u64()
+                .and_then(|n| u32::try_from(n).ok())
+                .unwrap_or(fallback)
+        };
+        Ok(Self {
+            name: meta["Name"]
+                .as_str()
+                .map(str::to_owned)
+                .unwrap_or_else(|| name(dir)),
+            author: meta["Author"].as_str().unwrap_or_default().into(),
+            description: meta["Description"].as_str().unwrap_or_default().into(),
+            major: version("major", 1),
+            minor: version("minor", 0),
+        })
+    }
+
+    fn fields(&mut self, ui: &mut Ui) {
+        ui.label(tr("Autor público"));
+        ui.add(TextEdit::singleline(&mut self.author).desired_width(f32::INFINITY));
+        ui.label(tr("Descripción"));
+        ScrollArea::vertical().max_height(108.).show(ui, |ui| {
+            ui.add(
+                TextEdit::multiline(&mut self.description)
+                    .desired_rows(3)
+                    .desired_width(f32::INFINITY),
+            );
+        });
+        ui.horizontal(|ui| {
+            ui.label(tr("Versión"));
+            ui.add(DragValue::new(&mut self.major))
+                .on_hover_text("Version.major");
+            ui.label(".");
+            ui.add(DragValue::new(&mut self.minor))
+                .on_hover_text("Version.minor");
+        });
+    }
 }
 
 pub fn valid(title: &str) -> bool {
@@ -149,10 +210,11 @@ pub fn menu(
         &hit,
         egui::popup::PopupCloseBehavior::CloseOnClick,
         |ui| {
-            ui.set_width(188.);
+            ui.set_width(232.);
             ui.spacing_mut().item_spacing.y = pixel::UNIT;
             for (kind, icon, label) in [
                 (EditImage, None, tr("Editar imagen")),
+                (EditInfo, Some("menus/projects"), tr("Editar información")),
                 (Rename, Some("ui/pencil_simple"), tr("Renombrar")),
                 (Copy, Some("ui/copy"), tr("Duplicar")),
                 (Folder, Some("ui/folder_open"), tr("Abrir carpeta")),
@@ -265,7 +327,7 @@ fn only_hovered_project_option_has_a_background() {
         out.shapes
             .iter()
             .filter_map(|s| match &s.shape {
-                Shape::Rect(row) if row.rect.size() == vec2(188., 30.) => {
+                Shape::Rect(row) if row.rect.size() == vec2(232., 30.) => {
                     assert!(row.stroke.is_empty());
                     Some(row.fill)
                 }
@@ -279,7 +341,11 @@ fn only_hovered_project_option_has_a_background() {
         frame(Pos2::ZERO);
         let idle = frame(Pos2::ZERO);
         assert!(backgrounds(&idle).is_empty());
-        for (label, expected) in [("Duplicar", regular), ("Eliminar", DELETE_HOVER)] {
+        for (label, expected) in [
+            ("Editar información", regular),
+            ("Duplicar", regular),
+            ("Eliminar", DELETE_HOVER),
+        ] {
             let pos = idle
                 .shapes
                 .iter()
@@ -344,10 +410,18 @@ impl App {
                 }
             }
         }
+        let original = if op == EditInfo {
+            PackInfo::load(&path)?
+        } else {
+            PackInfo {
+                name: original,
+                ..Default::default()
+            }
+        };
         self.project_prompt = Some(Prompt {
             path,
             op,
-            input: original.clone(),
+            draft: original.clone(),
             original,
         });
         Ok(())
@@ -368,8 +442,9 @@ impl App {
             .map(|(i, _)| i)
             .collect();
         let modal = Modal::new("project-action".into()).show(ctx, |ui| {
-            ui.set_width(if prompt.op == Delete && !pending.is_empty() { 540. } else { 390. });
+            ui.set_width(if prompt.op == EditInfo || (prompt.op == Delete && !pending.is_empty()) { 540. } else { 390. });
             let label = match prompt.op {
+                EditInfo => tr("Guardar"),
                 Rename => tr("Renombrar"),
                 Copy => tr("Duplicar"),
                 Delete => tr("Eliminar"),
@@ -393,9 +468,19 @@ impl App {
                     });
                 }
             } else {
-                ui.heading(format!("{label} proyecto"));
+                if prompt.op == EditInfo {
+                    ui.heading(format!("{} · pack.json", tr("Editar información")));
+                } else {
+                    ui.heading(format!("{label} proyecto"));
+                }
                 ui.label(tr("Nombre del proyecto"));
-                ui.add(TextEdit::singleline(&mut prompt.input).desired_width(f32::INFINITY));
+                ui.add(TextEdit::singleline(&mut prompt.draft.name).desired_width(f32::INFINITY));
+                if prompt.op == EditInfo {
+                    prompt.draft.fields(ui);
+                    if !valid(prompt.draft.name.trim()) || prompt.draft.author.trim().is_empty() {
+                        ui.label(tr("Indica un nombre válido y un autor."));
+                    }
+                }
                 if prompt.op == Copy && !pending.is_empty() {
                     ui.label(tr("La copia incluirá la última versión guardada de cada archivo."));
                 }
@@ -411,8 +496,12 @@ impl App {
                 apply = ui
                     .add_enabled(
                         prompt.op == Delete
-                            || (valid(prompt.input.trim())
-                                && prompt.input.trim() != name(&prompt.path)),
+                            || (valid(prompt.draft.name.trim())
+                                && if prompt.op == EditInfo {
+                                    !prompt.draft.author.trim().is_empty()
+                                } else {
+                                    prompt.draft.name.trim() != name(&prompt.path)
+                                }),
                         Button::new(label),
                     )
                     .clicked();
@@ -432,7 +521,7 @@ impl App {
                 return Err(err);
             }
             self.scan();
-        } else if !cancel && !(modal.should_close() && prompt.input == prompt.original) {
+        } else if !cancel && !(modal.should_close() && prompt.draft == prompt.original) {
             self.project_prompt = Some(prompt);
         }
         Ok(())
@@ -472,19 +561,35 @@ impl App {
             self.libraries.remove(src);
             return Ok(());
         }
-        let title = p.input.trim();
+        let title = p.draft.name.trim();
         ensure!(valid(title), tr("Nombre de proyecto no válido."));
+        // Patch the existing document so extra fields (including Version keys)
+        // from Terraria or other editors survive both edits and renames.
+        let mut meta = read_pack(src)?;
+        meta["Name"] = title.into();
+        if p.op == EditInfo {
+            ensure!(
+                !p.draft.author.trim().is_empty(),
+                tr("Indica un nombre válido y un autor.")
+            );
+            meta["Author"] = p.draft.author.trim().into();
+            meta["Description"] = p.draft.description.as_str().into();
+            if !meta["Version"].is_object() {
+                meta["Version"] = serde_json::json!({});
+            }
+            meta["Version"]["major"] = p.draft.major.into();
+            meta["Version"]["minor"] = p.draft.minor.into();
+        }
+        let json = serde_json::to_vec_pretty(&meta)?;
+        if p.op == EditInfo && (title == p.original.name || title == name(src)) {
+            return model::atomic(&src.join("pack.json"), &json);
+        }
         let dst = self.root.join(format!("TerraSprite-{title}"));
         let dst_data = self.data_for(&dst);
         ensure!(
             !dst.try_exists()? && !dst_data.try_exists()?,
             tr("Ya existe un proyecto con ese nombre.")
         );
-        let mut meta: serde_json::Value =
-            serde_json::from_slice(&fs::read(src.join("pack.json"))?)?;
-        ensure!(meta.is_object(), tr("pack.json no es válido."));
-        meta["Name"] = title.into();
-        let json = serde_json::to_vec_pretty(&meta)?;
         if p.op == Copy {
             let stamp = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)?
@@ -546,6 +651,51 @@ pub(crate) fn move_pair(src: &Path, dst: &Path, data: &Path, dst_data: &Path) ->
 }
 
 #[test]
+fn edit_pack_info_with_and_without_a_rename() -> Result<()> {
+    let ctx = Context::default();
+    let tmp = tempfile::tempdir()?;
+    let mut app = App::new(&ctx);
+    app.root = tmp.path().join("packs");
+    app.state = tmp.path().join("data");
+    app.source = tmp.path().join("src");
+    app.title = "Bosque".into();
+    app.author = "A".into();
+    let old = app.create()?;
+    let mut json = read_pack(&old)?;
+    json["Extra"] = true.into();
+    json["Version"]["Extra"] = 3.into();
+    fs::write(old.join("pack.json"), serde_json::to_vec(&json)?)?;
+    app.open_canvas(&ctx, old.clone(), ICON.into())?;
+    app.navigate(&ctx, Page::Home);
+    app.project_action(&ctx, old.clone(), EditInfo)?;
+    let mut prompt = app.project_prompt.take().unwrap();
+    assert_eq!(prompt.draft.author, "A");
+    assert_eq!((prompt.draft.major, prompt.draft.minor), (1, 0));
+    prompt.draft.author.clear();
+    assert!(app.apply_project(&prompt).is_err());
+    assert_eq!(read_pack(&old)?, json);
+    prompt.draft.author = "María".into();
+    prompt.draft.description = "Noche\ncon estrellas".into();
+    prompt.draft.major = 2;
+    prompt.draft.minor = 12;
+    app.apply_project(&prompt)?;
+    assert!(old.join(ICON).is_file());
+    assert!(PackInfo::load(&old)? == prompt.draft);
+    prompt.draft.name = "Estrellas".into();
+    app.apply_project(&prompt)?;
+    let new = app.root.join("TerraSprite-Estrellas");
+    assert_eq!(app.tabs[0].project, new);
+    assert_eq!(
+        read_pack(&new)?,
+        serde_json::json!({
+            "Name":"Estrellas", "Author":"María", "Description":"Noche\ncon estrellas",
+            "Version":{"major":2, "minor":12, "Extra":3}, "Extra":true
+        })
+    );
+    Ok(())
+}
+
+#[test]
 fn project_actions() -> Result<()> {
     let ctx = Context::default();
     let mut app = App::new(&ctx);
@@ -573,7 +723,7 @@ fn project_actions() -> Result<()> {
     assert_eq!(library::edited(&copy).len(), 1);
     assert!(app.apply_project(&prompt).is_err());
     prompt.op = Rename;
-    prompt.input = "Segundo".into();
+    prompt.draft.name = "Segundo".into();
     app.source = base.join("source");
     app.open_canvas(&ctx, src.clone(), ICON.into())?;
     app.navigate(&ctx, Page::Home);

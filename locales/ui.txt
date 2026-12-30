@@ -8,6 +8,9 @@ Crear y abrir|Create and open|创建并打开|बनाकर खोलें|إ
 Aceptar|OK|确定|ठीक है|موافق|OK|ঠিক আছে|OK
 Opciones del proyecto|Project options|项目选项|प्रोजेक्ट विकल्प|خيارات المشروع|Options du projet|প্রকল্পের বিকল্প|Opções do projeto
 Editar imagen|Edit image|编辑图像|चित्र बदलें|تعديل الصورة|Modifier l'image|ছবি সম্পাদনা|Editar imagem
+Editar información|Edit details|编辑信息|जानकारी बदलें|تعديل المعلومات|Modifier les infos|তথ্য সম্পাদনা|Editar informações
+Descripción|Description|描述|विवरण|الوصف|Description|বিবরণ|Descrição
+Versión|Version|版本|संस्करण|الإصدار|Version|সংস্করণ|Versão
 Renombrar|Rename|重命名|नाम बदलें|إعادة تسمية|Renommer|নাম বদলান|Renomear
 Duplicar|Duplicate|复制|प्रतिलिपि बनाएँ|تكرار|Dupliquer|প্রতিলিপি|Duplicar
 Abrir carpeta|Open folder|打开文件夹|फ़ोल्डर खोलें|فتح المجلد|Ouvrir le dossier|ফোল্ডার খুলুন|Abrir pasta

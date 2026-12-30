@@ -437,6 +437,85 @@ impl Settings {
         });
     }
 }
+// Theme colors are opaque. Use the same pixel grid, hue strip and markers as
+// the paint panel without introducing an alpha value that cannot be saved.
+fn theme_color(ui: &mut Ui, rgb: &mut [u8; 3]) {
+    let hex = |[r, g, b]: [u8; 3]| format!("#{r:02X}{g:02X}{b:02X}");
+    let (rect, hit) = ui.allocate_exact_size(vec2(116., 30.), Sense::click());
+    let id = hit.id.with("theme-color");
+    if hit.clicked() {
+        ui.memory_mut(|m| m.toggle_popup(id));
+        ui.data_mut(|d| d.insert_temp(id, (0_f32, hex(*rgb))));
+    }
+    let side = if ui.ctx().screen_rect().bottom() - rect.bottom() < 254. {
+        AboveOrBelow::Above
+    } else {
+        AboveOrBelow::Below
+    };
+    egui::popup::popup_above_or_below_widget(
+        ui,
+        id,
+        &hit,
+        side,
+        egui::popup::PopupCloseBehavior::CloseOnClickOutside,
+        |ui| {
+            ui.set_width(248.);
+            ui.spacing_mut().item_spacing = Vec2::splat(4.);
+            let (mut hue, mut code) = ui
+                .data(|d| d.get_temp::<(f32, String)>(id))
+                .unwrap_or_else(|| (0., hex(*rgb)));
+            let before = *rgb;
+            pixel::rgb_picker(ui, rgb, &mut hue);
+            ui.horizontal(|ui| {
+                for (channel, prefix) in rgb.iter_mut().zip(["R ", "G ", "B "]) {
+                    ui.add(DragValue::new(channel).prefix(prefix).range(0..=255));
+                }
+            });
+            if before != *rgb {
+                code = hex(*rgb);
+            }
+            ui.horizontal(|ui| {
+                ui.label("Hex");
+                if ui
+                    .add(
+                        TextEdit::singleline(&mut code)
+                            .desired_width(108.)
+                            .char_limit(7),
+                    )
+                    .changed()
+                {
+                    let digits = code.trim_start_matches('#');
+                    if digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+                        if let Ok(value) = u32::from_str_radix(digits, 16) {
+                            let [_, r, g, b] = value.to_be_bytes();
+                            *rgb = [r, g, b];
+                        }
+                    }
+                }
+                if ui.button(tr("Aceptar")).clicked() {
+                    ui.memory_mut(|m| m.close_popup());
+                }
+            });
+            ui.data_mut(|d| d.insert_temp(id, (hue, code)));
+        },
+    );
+    let fill = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+    let edge = if hit.hovered() || ui.memory(|m| m.is_popup_open(id)) {
+        ui.visuals().hyperlink_color
+    } else {
+        ui.visuals().extreme_bg_color
+    };
+    ui.painter().rect_filled(rect, 0., edge);
+    ui.painter().rect_filled(rect.shrink(pixel::UNIT), 0., fill);
+    ui.painter().text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        hex(*rgb),
+        FontId::proportional(pixel::TYPE),
+        pixel::legible(Color32::BLACK, fill),
+    );
+}
+
 pub struct Dialog {
     pub draft: Settings,
     listen: Option<usize>,
@@ -474,14 +553,14 @@ impl Dialog {
             ui.checkbox(&mut c.grid, tr("Mostrar rejilla al abrir una textura"));
             ui.horizontal(|ui| {
                 ui.label(tr("Rejilla"));
-                ui.color_edit_button_srgb(&mut c.line);
+                theme_color(ui, &mut c.line);
                 pixel::slider(ui, &mut c.strength, 0., 255., tr("Opacidad"), "");
             });
             ui.separator();
             ui.label(tr("Fondo de transparencia"));
             ui.horizontal(|ui| {
-                ui.color_edit_button_srgb(&mut c.light);
-                ui.color_edit_button_srgb(&mut c.dark);
+                theme_color(ui, &mut c.light);
+                theme_color(ui, &mut c.dark);
                 pixel::slider(ui, &mut c.tile, 4., 48., tr("Cuadrícula"), " px");
             });
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 88.), Sense::hover());
@@ -595,7 +674,7 @@ impl Dialog {
                         let [r, g, b] = self.draft.colors[5];
                         let text = Color32::from_rgb(r, g, b);
                         let rgb = &mut self.draft.colors[i];
-                        ui.color_edit_button_srgb(rgb);
+                        theme_color(ui, rgb);
                         let bg = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
                         let (bg, fg) = if i == 5 {
                             (ui.visuals().window_fill, bg)
@@ -608,7 +687,7 @@ impl Dialog {
                         ui.painter().text(
                             rect.center(),
                             Align2::CENTER_CENTER,
-                            format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2]),
+                            tr("Texto visible"),
                             FontId::proportional(pixel::TYPE),
                             effective,
                         );
@@ -755,6 +834,66 @@ fn migrate_layer_and_project_shortcuts_once() -> Result<()> {
     assert_eq!(Settings::load(&path).keys, old.keys);
     fs::remove_file(path)?;
     Ok(())
+}
+
+#[test]
+fn theme_swatch_opens_the_paint_picker_and_changes_only_the_draft() {
+    let ctx = Context::default();
+    let mut app = App::new(&ctx);
+    app.projects.clear();
+    app.dialog = Some(Dialog::new(&app.prefs, 0));
+    let original = app.prefs.colors;
+    let [r, g, b] = original[0];
+    let color_text = format!("#{r:02X}{g:02X}{b:02X}");
+    let frame = |app: &mut App, events| {
+        ctx.run(
+            RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 820.))),
+                events,
+                ..Default::default()
+            },
+            |ctx| app.view(ctx).unwrap(),
+        )
+    };
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        pressed,
+        button: PointerButton::Primary,
+        modifiers: Modifiers::NONE,
+    };
+    let click = |app: &mut App, pos| {
+        frame(app, vec![Event::PointerMoved(pos)]);
+        frame(app, vec![button(pos, true)]);
+        frame(app, vec![button(pos, false)]);
+    };
+    for _ in 0..3 {
+        frame(&mut app, vec![]);
+    }
+    let pos = frame(&mut app, vec![])
+        .shapes
+        .iter()
+        .find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.job.text == color_text => {
+                Some(t.visual_bounding_rect().center())
+            }
+            _ => None,
+        })
+        .unwrap();
+    click(&mut app, pos);
+    frame(&mut app, vec![]);
+    let picker = frame(&mut app, vec![]);
+    let grid: Vec<_> = picker
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Rect(r) if r.rect.size() == Vec2::splat(4.) => Some(r.rect),
+            _ => None,
+        })
+        .collect();
+    assert!(grid.len() > 600);
+    click(&mut app, grid[grid.len() / 2].center());
+    assert_ne!(app.dialog.as_ref().unwrap().draft.colors[0], original[0]);
+    assert_eq!(app.prefs.colors, original);
 }
 
 #[test]

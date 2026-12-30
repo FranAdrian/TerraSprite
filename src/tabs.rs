@@ -448,14 +448,22 @@ impl App {
                         vec2(37. + brand.size().x.ceil() + 6., 34.),
                         Sense::click(),
                     );
-                    icons::home_logo(ui, home.left_center() + vec2(18., 0.));
-                    ui.painter().galley(
+                    let fg = ui.visuals().text_color();
+                    let feedback = if hit.is_pointer_button_down_on() {
+                        Some(accent.lerp_to_gamma(fg, 0.5))
+                    } else if hit.hovered() {
+                        Some(fg)
+                    } else {
+                        None
+                    };
+                    icons::home_logo(ui, home.left_center() + vec2(18., 0.), feedback);
+                    ui.painter().galley_with_override_text_color(
                         pos2(
                             home.left() + 37.,
                             (home.center().y - brand.size().y / 2.).round(),
                         ),
                         brand,
-                        accent,
+                        feedback.unwrap_or(accent),
                     );
                     if hit.on_hover_text(tr("Mis proyectos")).clicked() {
                         go = Some(Page::Home);
@@ -828,6 +836,58 @@ mod tests {
             );
         }
     }
+    #[test]
+    fn brand_and_wordmark_respond_as_one_control() {
+        let ctx = Context::default();
+        let mut app = App::new(&ctx);
+        app.projects.clear();
+        let word = find(&mut app, &ctx, "TerraSprite");
+        let logo = word.left_center() - vec2(20., 0.);
+        let mut colors = |events| {
+            let out = frame(&mut app, &ctx, events);
+            let text = out
+                .shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    Shape::Text(t) if t.galley.job.text == "TerraSprite" => t.override_text_color,
+                    _ => None,
+                })
+                .unwrap();
+            let image = out
+                .shapes
+                .iter()
+                .rev()
+                .find_map(|s| match &s.shape {
+                    Shape::Mesh(m)
+                        if m.calc_bounds().contains(logo)
+                            && ctx
+                                .tex_manager()
+                                .read()
+                                .meta(m.texture_id)
+                                .is_some_and(|t| t.name == "application") =>
+                    {
+                        Some(m.vertices[0].color)
+                    }
+                    _ => None,
+                })
+                .unwrap();
+            (text, image)
+        };
+        let idle = colors(vec![Event::PointerMoved(pos2(400., 400.))]);
+        let over = colors(vec![Event::PointerMoved(logo)]);
+        assert_eq!(over, colors(vec![Event::PointerMoved(word.center())]));
+        let down = colors(vec![Event::PointerButton {
+            pos: word.center(),
+            button: PointerButton::Primary,
+            pressed: true,
+            modifiers: Modifiers::NONE,
+        }]);
+        for (a, b) in [(idle, over), (over, down), (idle, down)] {
+            assert_ne!(a.0, b.0);
+            assert_ne!(a.1, b.1);
+        }
+    }
+
     #[test]
     fn tab_drag_keeps_document_and_history() -> Result<()> {
         let ctx = Context::default();
