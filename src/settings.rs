@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 // Keep the menu command's slot so saved shortcuts after it retain their indices.
 pub const PLAYBACK: usize = 10;
 const NEW_PROJECT: usize = 16;
-const KEYMAP_VERSION: u8 = 2;
+const KEYMAP_VERSION: u8 = 3;
 pub const LABELS: [&str; 29] = [
     "Lápiz",
     "Borrador",
@@ -171,7 +171,7 @@ impl Default for Settings {
                 "R",
                 "A",
                 "Ctrl+D",
-                "Delete",
+                "Backspace",
             ]
             .into_iter()
             .chain(editor::EXTRA.iter().map(|t| t.2))
@@ -265,6 +265,13 @@ impl Settings {
             {
                 prefs.keys[index] = "Shift+O".into();
             }
+        }
+        if prefs.keymap_version < 3 {
+            if prefs.keys.get(28).is_some_and(|k| k == "Delete")
+                && !prefs.keys.iter().any(|k| k == "Backspace")
+            {
+                prefs.keys[28] = "Backspace".into();
+            }
             prefs.keymap_version = KEYMAP_VERSION;
         }
         if let Some(binding) = prefs.keys.get_mut(PLAYBACK) {
@@ -320,6 +327,7 @@ impl Settings {
             "Ctrl+V" => Some(15),
             "Ctrl+K" if self.keys[19] == "F10" => Some(19),
             "Escape" => Some(27),
+            "Delete" if self.keys[28] == "Backspace" => Some(28),
             _ => None,
         })
     }
@@ -824,6 +832,30 @@ fn shortcuts() {
         });
     }
     assert!(serde_json::from_slice::<Settings>(&serde_json::to_vec(&s).unwrap()).unwrap() == s);
+}
+#[test]
+fn erase_shortcuts() {
+    let ctx = Context::default();
+    let prefs = Settings::default();
+    assert_eq!(prefs.keys[28], "Backspace");
+    for key in [Key::Delete, Key::Backspace] {
+        let _ = ctx.run(
+            RawInput {
+                events: vec![Event::Key {
+                    key,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                }],
+                ..Default::default()
+            },
+            |ctx| {
+                assert_eq!(prefs.shortcut(ctx, false, true), Some(28));
+                assert_eq!(prefs.shortcut(ctx, true, true), None);
+            },
+        );
+    }
 }
 #[test]
 fn outline_migration_keeps_custom_keys() -> Result<()> {

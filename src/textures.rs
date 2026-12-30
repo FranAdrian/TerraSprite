@@ -75,6 +75,9 @@ pub(super) fn menu(ui: &mut Ui, favorite: bool) -> Option<TextureAction> {
             ui.separator();
         }
         let (row, hit) = ui.allocate_exact_size(vec2(ui.available_width(), 30.), Sense::click());
+        if hit.hovered() {
+            ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+        }
         hit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), label));
         let p = ui.painter_at(row);
         let mut fg = ui.visuals().text_color();
@@ -193,6 +196,8 @@ impl App {
                 let lib = self.libraries.get_mut(&dir).unwrap();
                 lib.only = false;
                 lib.query.clear();
+                lib.index.filter = Default::default();
+                lib.filter = None;
                 lib.reveal = Some(key);
             }
             Favorite => self
@@ -218,6 +223,7 @@ impl App {
         let mut cancel = false;
         let mut confirm = false;
         let modal = Modal::new("delete-modified-texture".into()).show(ctx, |ui| {
+        ui.visuals_mut().interact_cursor=Some(CursorIcon::PointingHand);
             ui.set_width(430.);
             ui.heading(tr("¿Eliminar la modificación?"));
             ui.label(RichText::new(key.with_extension("png").display().to_string()).strong());

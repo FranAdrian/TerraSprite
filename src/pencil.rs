@@ -284,7 +284,7 @@ mod tests {
         frame(
             &mut e,
             vec![Event::Key {
-                key: Key::Delete,
+                key: Key::Backspace,
                 pressed: true,
                 repeat: false,
                 modifiers: Modifiers::NONE,

@@ -32,6 +32,11 @@ for script, pattern in dict(scripts, SC='[\u3000-\u303f\u3400-\u9fff\uff00-\uffe
     shaper.set_variations({'wght':500})
     scale = 1000/face.upem
     units = sorted(set(re.findall(pattern + ('' if script == 'SC' else '+'),text)))
+    if script == 'SC':
+        # Include common simplified Chinese for dynamic in-game names.
+        common = {bytes([lead,trail]).decode('gb2312', errors='ignore')
+                  for lead in range(0xb0,0xf8) for trail in range(0xa1,0xff)}
+        units = sorted(set(units) | (common - {""}))
     for word in units:
         if script == 'SC':
             code = ord(word)

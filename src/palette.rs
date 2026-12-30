@@ -75,6 +75,43 @@ pub(super) struct SampleEdit {
     hue: f32,
 }
 
+pub(super) fn channels(ui: &mut Ui, color: &mut [u8; 4], hue: &mut f32) {
+    use egui::ecolor::Hsva;
+    ui.horizontal(|ui| {
+        ui.label("RGB");
+        for (channel, label) in color[..3].iter_mut().zip(["R ", "G ", "B "]) {
+            ui.add(DragValue::new(channel).prefix(label).range(0..=255));
+        }
+    });
+    let hsv = Hsva::from_srgb([color[0], color[1], color[2]]);
+    let mut values = [*hue * 360., hsv.s * 100., hsv.v * 100.];
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.label("HSV");
+        for (value, (label, max, unit, name)) in values.iter_mut().zip([
+            ("H ", 360., "°", tr("Tono")),
+            ("S ", 100., "%", tr("Saturación")),
+            ("V ", 100., "%", tr("Valor")),
+        ]) {
+            changed |= ui
+                .add(
+                    DragValue::new(value)
+                        .prefix(label)
+                        .suffix(unit)
+                        .range(0.0..=max)
+                        .fixed_decimals(0),
+                )
+                .on_hover_text(name)
+                .changed();
+        }
+    });
+    if changed {
+        *hue = values[0] / 360.;
+        let rgb = Hsva::new(*hue, values[1] / 100., values[2] / 100., 1.).to_srgb();
+        color[..3].copy_from_slice(&rgb);
+    }
+}
+
 impl SampleEdit {
     fn new(target: ColorTarget, color: [u8; 4], hue: f32) -> Self {
         Self {
@@ -86,42 +123,9 @@ impl SampleEdit {
     }
 
     fn properties(&mut self, ui: &mut Ui) -> bool {
-        use egui::ecolor::Hsva;
         let previous = self.color;
         pixel::picker(ui, &mut self.color, &mut self.hue);
-        ui.horizontal(|ui| {
-            ui.label("RGB");
-            for (channel, label) in self.color[..3].iter_mut().zip(["R ", "G ", "B "]) {
-                ui.add(DragValue::new(channel).prefix(label).range(0..=255));
-            }
-        });
-        let hsv = Hsva::from_srgb([self.color[0], self.color[1], self.color[2]]);
-        let mut values = [self.hue * 360., hsv.s * 100., hsv.v * 100.];
-        let mut changed = false;
-        ui.horizontal(|ui| {
-            ui.label("HSV");
-            for (value, (label, max, unit, name)) in values.iter_mut().zip([
-                ("H ", 360., "°", tr("Tono")),
-                ("S ", 100., "%", tr("Saturación")),
-                ("V ", 100., "%", tr("Valor")),
-            ]) {
-                changed |= ui
-                    .add(
-                        DragValue::new(value)
-                            .prefix(label)
-                            .suffix(unit)
-                            .range(0.0..=max)
-                            .fixed_decimals(0),
-                    )
-                    .on_hover_text(name)
-                    .changed();
-            }
-        });
-        if changed {
-            self.hue = values[0] / 360.;
-            let rgb = Hsva::new(self.hue, values[1] / 100., values[2] / 100., 1.).to_srgb();
-            self.color[..3].copy_from_slice(&rgb);
-        }
+        channels(ui, &mut self.color, &mut self.hue);
         if previous != self.color {
             self.code = hex(self.color);
         }
@@ -310,6 +314,7 @@ impl Editor {
                 );
             }
             hit.context_menu(|ui| {
+                ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
                 if ui.button(tr("Modificar color…")).clicked() {
                     self.sample_edit = Some(SampleEdit::new(ColorTarget::Sample(i), c, self.hue));
                     ui.close_menu();
@@ -479,6 +484,7 @@ impl Editor {
                 &mut self.ink
             };
             res.context_menu(|ui| {
+                ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
                 if ui
                     .add_enabled(
                         !lib.palettes.current().colors.contains(color),

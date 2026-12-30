@@ -484,6 +484,7 @@ impl Editor {
         cell: Cell,
         points: &HashSet<(u32, u32)>,
         ink: [u8; 4],
+        contour: bool,
         canvas: &settings::CanvasPrefs,
     ) {
         let preview = self.tool < 2
@@ -524,7 +525,7 @@ impl Editor {
                 }
             }
             // Draw only the outer contour, never a border around every cell.
-            if pitch >= 6. {
+            if contour && pitch >= 6. {
                 for (neighbor, edge) in [
                     ((x.wrapping_sub(1), y), [r.left_top(), r.left_bottom()]),
                     ((x + 1, y), [r.right_top(), r.right_bottom()]),

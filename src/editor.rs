@@ -94,8 +94,6 @@ pub struct Editor {
     grid: bool,
     layout: (u32, u32, u32),
     detected: (u32, u32, u32),
-    cols: u32,
-    rows: u32,
     tick: f64,
     fps: u32,
     frame: u32,
@@ -242,8 +240,6 @@ impl Editor {
                 }
             }
         }
-        let cols = stack.w.div_ceil(layout.0);
-        let rows = stack.h.div_ceil(layout.1);
         let flat = stack.composite();
         let texture = ctx.load_texture("art", library::image_data(&flat), TextureOptions::NEAREST);
         let saved_colors = fs::read(lib.state.join("brush-colors.json"))
@@ -304,8 +300,6 @@ impl Editor {
             grid: true,
             layout,
             detected,
-            cols,
-            rows,
             tick: 0.,
             fps,
             frame: 0,
@@ -695,7 +689,15 @@ impl Editor {
                         let (points, color) = segment.unwrap_or_else(|| {
                             (self.brush_points(cell, at).into_iter().collect(), ink)
                         });
-                        self.preview_brush(&painter, rect, cell, &points, color, &keys.canvas);
+                        self.preview_brush(
+                            &painter,
+                            rect,
+                            cell,
+                            &points,
+                            color,
+                            !joining,
+                            &keys.canvas,
+                        );
                         if joining && (primary || right) {
                             self.commit_segment(cell, at, &points, color);
                             ctx.request_repaint();
@@ -822,7 +824,7 @@ impl Editor {
                         icons::icon_cursor(
                             ctx,
                             pos,
-                            self.tool_icon(if tool == 8 { 0 } else { tool }),
+                            self.tool_icon(if matches!(tool, 8..=10) { 0 } else { tool }),
                         );
                     }
                 }

@@ -124,14 +124,22 @@ impl Editor {
             });
         }
         let hover = self.tools.hover.as_ref().unwrap();
-        let interval = 0.45;
-        let phase = (time - hover.started).rem_euclid(2. * interval);
-        pixel::animate_after(ctx, interval - phase.rem_euclid(interval));
-        let accent = ctx.style().visuals.hyperlink_color;
-        let tint = if phase < interval {
-            accent.gamma_multiply(0.52)
+        let tint = if self.tool == 2 {
+            let [r, g, b, a] = self.ink;
+            let phase = (time - hover.started) * std::f64::consts::TAU / 2.8;
+            pixel::animate_after(ctx, 1. / 30.);
+            let strength = 0.65 + 0.35 * phase.cos();
+            Color32::from_rgba_unmultiplied(r, g, b, (a as f64 * strength).round() as u8)
         } else {
-            pixel::legible(Color32::WHITE, accent).gamma_multiply(0.18)
+            let interval = 0.45;
+            let phase = (time - hover.started).rem_euclid(2. * interval);
+            pixel::animate_after(ctx, interval - phase.rem_euclid(interval));
+            let accent = ctx.style().visuals.hyperlink_color;
+            if phase < interval {
+                accent.gamma_multiply(0.52)
+            } else {
+                pixel::legible(Color32::WHITE, accent).gamma_multiply(0.18)
+            }
         };
         // One texel per logical cell. Clip the last partial row/column on odd frames.
         let extent = hover.texture.size_vec2() * (self.zoom * self.step as f32);
@@ -218,7 +226,10 @@ fn blinking_mask_matches_click_without_editing_the_document() -> Result<()> {
     e.bucket = e.wand;
     e.symmetry = [true, false];
     e.set_selection(Mask::from([(0, 0), (3, 0), (4, 0), (5, 0)]));
-    let (preview, _) = show(&mut e, 1., (0, 0));
+    e.ink = [225, 40, 90, 255];
+    let (preview, tint) = show(&mut e, 1., (0, 0));
+    assert!(tint.r() > tint.b() && tint.b() > tint.g());
+    assert_ne!(show(&mut e, 1.1, (0, 0)).1, tint);
     assert_eq!(preview.pixels.iter().filter(|p| p.a() != 0).count(), 3);
     assert!(e.stack == before);
     e.fill_at(c, (0, 0), [255; 4]);

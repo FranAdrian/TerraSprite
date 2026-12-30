@@ -1,3 +1,5 @@
+#[path = "atlas.rs"]
+mod atlas;
 use super::*;
 #[path = "textures.rs"]
 mod textures;
@@ -10,6 +12,7 @@ pub use textures::TextureAction;
 type ThumbSender = mpsc::SyncSender<(PathBuf, PathBuf)>;
 type ThumbReceiver = mpsc::Receiver<(PathBuf, bool, Option<frames::Atlas>)>;
 struct Thumb {
+    dimensions: (u32, u32),
     tex: TextureHandle,
     count: usize,
     cols: usize,
@@ -81,6 +84,7 @@ pub struct Library {
     all: Arc<[PathBuf]>,
     pub edited: HashMap<PathBuf, SystemTime>,
     favorites: BTreeSet<PathBuf>,
+    index: atlas::Index,
     pub query: String,
     pub only: bool,
     list: bool,
@@ -132,6 +136,12 @@ fn card_layout(list: bool, zoom: i32, width: f32, gap: f32) -> (usize, Vec2) {
 }
 
 impl Library {
+    pub fn reset_explorer(&mut self) {
+        self.query.clear();
+        self.only = true;
+        self.index.filter = Default::default();
+        self.filter = None;
+    }
     pub fn catalog(source: &Path) -> Arc<[PathBuf]> {
         if source.as_os_str().is_empty() {
             return Arc::from([]);
@@ -171,6 +181,7 @@ impl Library {
     pub fn reload_source(&mut self, source: &Path, catalog: Arc<[PathBuf]>, ctx: &Context) {
         self.source = source.to_owned();
         self.all = catalog;
+        self.index.reset();
         self.filter = None;
         self.reveal = None;
         self.highlight = None;
@@ -206,6 +217,7 @@ impl Library {
             source,
             state,
             all,
+            index: Default::default(),
             query: String::new(),
             only: true,
             list: false,
@@ -272,16 +284,44 @@ impl Library {
         }
         self.highlight = None;
         self.filter = Some((self.only, sort, self.query.clone()));
-        let query = self.query.trim().to_lowercase();
+        if self.index.entries.len() != self.all.len() {
+            self.index.rebuild(&self.all);
+        }
+        let raw = self.query.trim();
+        let stem = raw
+            .strip_suffix(".xnb")
+            .or_else(|| raw.strip_suffix(".png"))
+            .unwrap_or(raw);
+        let exact = stem
+            .rsplit_once('_')
+            .is_some_and(|(_, n)| n.parse::<u32>().is_ok());
+        let query = atlas::fold(
+            raw.strip_prefix("ID ")
+                .or_else(|| raw.strip_prefix("id "))
+                .unwrap_or(stem),
+        );
         self.visible.clear();
         self.visible
             .extend(self.all.iter().enumerate().filter_map(|(i, key)| {
                 ((!self.only || self.edited.contains_key(key))
-                    && (query.is_empty() || key.to_string_lossy().to_lowercase().contains(&query)))
+                    && (!exact
+                        || key
+                            .file_stem()
+                            .is_some_and(|s| s.eq_ignore_ascii_case(stem))
+                        || key
+                            .with_extension("")
+                            .to_string_lossy()
+                            .replace('\\', "/")
+                            .eq_ignore_ascii_case(&stem.replace('\\', "/")))
+                    && self.index.matches(i, &query, self.favorites.contains(key)))
                 .then_some(i)
             }));
         // The original catalog already has natural numeric ordering. Stable sorting
         // preserves that order on ties, including within the pinned group.
+        if sort != Sort::Recent && !self.index.files && self.index.has_names() {
+            self.visible
+                .sort_by_cached_key(|&i| atlas::fold(&self.index.entries[i].title));
+        }
         if sort == Sort::Descending {
             self.visible.reverse();
         }
@@ -302,12 +342,14 @@ impl Library {
                 &mut self.only,
                 true,
                 format!("{}  {}", tr("Modificadas"), self.edited.len()),
-            );
+            )
+            .on_hover_cursor(CursorIcon::PointingHand);
             ui.selectable_value(
                 &mut self.only,
                 false,
                 format!("{}  {}", tr("Todas"), self.all.len()),
-            );
+            )
+            .on_hover_cursor(CursorIcon::PointingHand);
             ui.separator();
             let [grid, list] = pixel::compact_icon_strip(
                 ui,
@@ -316,26 +358,32 @@ impl Library {
                     ("ui/view_list", tr("Lista"), 30., self.list),
                 ],
             );
+            if grid.hovered() || list.hovered() {
+                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+            }
             if grid.clicked() || list.clicked() {
                 self.list = list.clicked();
             }
             ui.separator();
             let sort = if self.only {
                 ui.selectable_value(&mut self.modified_sort, Sort::Recent, tr("Recientes"))
+                    .on_hover_cursor(CursorIcon::PointingHand)
                     .on_hover_text(tr("Últimas texturas guardadas en este proyecto"));
                 &mut self.modified_sort
             } else {
                 &mut self.atlas_sort
             };
             ui.selectable_value(sort, Sort::Ascending, "A-Z")
+                .on_hover_cursor(CursorIcon::PointingHand)
                 .on_hover_text(tr("Orden alfabético ascendente"));
             ui.selectable_value(sort, Sort::Descending, "Z-A")
+                .on_hover_cursor(CursorIcon::PointingHand)
                 .on_hover_text(tr("Orden alfabético descendente"));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let width = (ui.available_width() - 46.).clamp(110., 300.);
                 ui.add(
                     TextEdit::singleline(&mut self.query)
-                        .hint_text(tr("Buscar por nombre o carpeta"))
+                        .hint_text(tr("ID, nombre o archivo"))
                         .desired_width(width),
                 );
                 ui.add(icons::image(
@@ -352,6 +400,7 @@ impl Library {
         ui: &mut Ui,
         action: &mut Option<source::Action>,
     ) -> Option<(PathBuf, TextureAction)> {
+        ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
         ui.horizontal(|ui| {
             ui.heading(tr("Explorador de texturas"));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -389,6 +438,7 @@ impl Library {
                 self.cache.insert(
                     k,
                     v.map(|a| Thumb {
+                        dimensions: a.dimensions,
                         tex: ui
                             .ctx()
                             .load_texture("thumb", a.image, TextureOptions::NEAREST),
@@ -400,7 +450,9 @@ impl Library {
             }
         }
         self.toolbar(ui);
-        ui.add_space(14.);
+        self.atlas_view(ui)
+    }
+    fn cards(&mut self, ui: &mut Ui) -> Option<(PathBuf, TextureAction)> {
         self.update_visible();
         let keys = &self.visible;
         if keys.is_empty() {
@@ -434,6 +486,7 @@ impl Library {
             &self.dir,
             &self.source,
             &self.query,
+            &self.index.filter,
             self.only,
             self.list,
             self.sort(),
@@ -498,7 +551,9 @@ impl Library {
                         let (_, rect) = ui.allocate_space(size);
                         // Scrolling can reuse a row while a context menu is open.
                         let id = ui.make_persistent_id((&self.dir, key));
-                        let res = ui.interact(rect, id, Sense::click());
+                        let res = ui
+                            .interact(rect, id, Sense::click())
+                            .on_hover_cursor(CursorIcon::PointingHand);
                         let painter = ui.painter_at(rect);
                         pixel::card(&painter, rect, res.hovered());
                         let accent = ui.visuals().hyperlink_color;
@@ -514,14 +569,27 @@ impl Library {
                                 frame = (((now - start) * 8.) as usize) % t.count;
                                 pixel::animate_after(ui.ctx(), 0.04);
                             }
-                            t.draw(&painter, rect, self.list, frame, ui.visuals());
+                            let mut art = rect;
+                            if !self.list
+                                && self.index.entries[index].id.is_some()
+                                && !self.index.files
+                            {
+                                art.max.y -= 18.;
+                            }
+                            t.draw(&painter, art, self.list, frame, ui.visuals());
                         }
-                        let name = key.file_stem().unwrap().to_string_lossy();
+                        let entry = &self.index.entries[index];
+                        let name = if self.index.files {
+                            key.file_stem().unwrap().to_string_lossy()
+                        } else {
+                            std::borrow::Cow::Borrowed(entry.title.as_str())
+                        };
+                        let number = entry.number();
                         let font = FontId::proportional(pixel::TYPE);
                         if self.list {
                             let text = painter.with_clip_rect(Rect::from_min_max(
                                 rect.min,
-                                rect.max - vec2(245., 0.),
+                                rect.max - vec2(170., 0.),
                             ));
                             text.text(
                                 rect.left_center() + vec2(size.y + 6., -11.),
@@ -545,7 +613,8 @@ impl Library {
                                 ui.visuals().text_color(),
                             );
                             painter.text(
-                                rect.right_center() - vec2(16., 0.),
+                                rect.right_center()
+                                    - vec2(16., if number.is_empty() { 0. } else { 10. }),
                                 Align2::RIGHT_CENTER,
                                 if edited {
                                     tr("Modificada")
@@ -564,6 +633,15 @@ impl Library {
                                 painter.circle_filled(
                                     rect.right_top() + vec2(-12., 12.),
                                     4.,
+                                    accent,
+                                );
+                            }
+                            if !self.index.files && !number.is_empty() {
+                                painter.text(
+                                    rect.center_bottom() - vec2(0., 38.),
+                                    Align2::CENTER_CENTER,
+                                    &number,
+                                    FontId::proportional(16.),
                                     accent,
                                 );
                             }
@@ -587,6 +665,15 @@ impl Library {
                                 ui.visuals().text_color(),
                             );
                         }
+                        if self.list && !number.is_empty() {
+                            painter.text(
+                                rect.right_center() - vec2(16., -14.),
+                                Align2::RIGHT_CENTER,
+                                &number,
+                                FontId::proportional(16.),
+                                accent,
+                            );
+                        }
                         if favorite {
                             let center = if self.list {
                                 rect.right_center() - vec2(144., 0.)
@@ -600,30 +687,81 @@ impl Library {
                         }
                         if self.only && edited {
                             res.context_menu(|ui| {
+                                ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
                                 if let Some(action) = textures::menu(ui, favorite) {
                                     pick = Some((key.clone(), action));
                                     ui.close_menu();
                                 }
                             });
                         }
-                        if res
-                            .on_hover_text(format!(
-                                "{}{}\n{}{}",
-                                key.display(),
-                                if favorite {
-                                    format!(" · {}", tr("Favorita"))
-                                } else {
-                                    String::new()
-                                },
-                                tr("Ctrl + rueda para cambiar el tamaño"),
-                                if self.only {
-                                    tr("\nClic derecho para ver opciones")
-                                } else {
-                                    ""
-                                }
-                            ))
-                            .clicked()
+                        if res.hovered()
+                            && !res.context_menu_opened()
+                            && !ui.input(|i| i.pointer.any_down())
                         {
+                            let delay = 0.32 - ui.input(|i| i.pointer.time_since_last_movement());
+                            if delay > 0. {
+                                pixel::animate_after(ui.ctx(), delay as f64);
+                            } else if let Some(pos) = ui.ctx().pointer_hover_pos() {
+                                let tip = format!(
+                                    "{}{}\n{}{}\n{}{}",
+                                    entry.detail(),
+                                    self.cache
+                                        .get(key)
+                                        .and_then(Option::as_ref)
+                                        .map(|t| format!(
+                                            "\n{} × {} px · {}: {}",
+                                            t.dimensions.0,
+                                            t.dimensions.1,
+                                            tr("Fotogramas"),
+                                            t.count
+                                        ))
+                                        .unwrap_or_default(),
+                                    key.display(),
+                                    if favorite {
+                                        format!(" · {}", tr("Favorita"))
+                                    } else {
+                                        String::new()
+                                    },
+                                    tr("Ctrl + rueda para cambiar el tamaño"),
+                                    if self.only {
+                                        tr("\nClic derecho para ver opciones")
+                                    } else {
+                                        ""
+                                    }
+                                );
+                                // A painted tooltip never captures the next click or wheel event.
+                                let p = ui.ctx().layer_painter(LayerId::new(
+                                    Order::Tooltip,
+                                    id.with("details"),
+                                ));
+                                let text = p.layout(
+                                    tip,
+                                    FontId::proportional(pixel::TYPE),
+                                    ui.visuals().text_color(),
+                                    440.,
+                                );
+                                let size = text.size() + Vec2::splat(20.);
+                                let screen = ui.ctx().screen_rect().shrink(6.);
+                                let x = (pos.x + 16.)
+                                    .min(screen.right() - size.x)
+                                    .max(screen.left());
+                                let y = if pos.y + size.y + 22. <= screen.bottom() {
+                                    pos.y + 22.
+                                } else {
+                                    (pos.y - size.y - 10.).max(screen.top())
+                                };
+                                let r = Rect::from_min_size(pos2(x, y), size);
+                                p.rect(
+                                    r,
+                                    0.,
+                                    ui.visuals().window_fill,
+                                    Stroke::new(pixel::UNIT, ui.visuals().text_color()),
+                                    StrokeKind::Inside,
+                                );
+                                p.galley(r.min + Vec2::splat(10.), text, ui.visuals().text_color());
+                            }
+                        }
+                        if res.clicked() {
                             pick = Some((key.clone(), TextureAction::Open));
                         }
                     }
@@ -667,6 +805,7 @@ fn explorer_wheel_resizes_textures_in_both_views() {
     lib.cache.insert(
         key,
         Some(Thumb {
+            dimensions: (4, 8),
             tex: image,
             count: 2,
             cols: 1,

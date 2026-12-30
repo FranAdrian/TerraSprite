@@ -463,6 +463,12 @@ pub fn resize_cursor(ctx: &Context, pos: Pos2, (dx, dy): (i32, i32)) {
 }
 
 pub fn icon_cursor(ctx: &Context, pos: Pos2, name: &'static str) {
+    if ctx
+        .layer_id_at(pos)
+        .is_some_and(|layer| layer.order == Order::Foreground)
+    {
+        return;
+    }
     let cached = ctx.data(|d| d.get_temp::<ToolCursor>(id(name)));
     let cursor = cached.unwrap_or_else(|| {
         let (img, hotspot) = cursor_image(name, load(name));
@@ -596,7 +602,12 @@ pub fn gallery(ctx: &Context) -> Option<Option<String>> {
     if Modal::new("icon-gallery".into())
         .show(ctx, |ui| {
             ui.set_width(692.);
-            ui.heading(format!("{}  /  16 × 16 px", tr("Iconos de la interfaz")));
+            if pixel::dialog_title(
+                ui,
+                format!("{}  /  16 × 16 px", tr("Iconos de la interfaz")),
+            ) {
+                result = Some(None);
+            }
             ui.label(tr(
                 "El blanco adopta el tema. El contraste automático solo ajusta iconos de un color.",
             ));
@@ -609,7 +620,7 @@ pub fn gallery(ctx: &Context) -> Option<Option<String>> {
                 if ui.button(tr("Recargar PNG")).clicked() {
                     reload(ctx)
                 }
-                if ui.button(tr("Cerrar")).clicked() || ctx.input(|i| i.key_pressed(Key::Escape)) {
+                if ctx.input(|i| i.key_pressed(Key::Escape)) {
                     result = Some(None)
                 }
             });

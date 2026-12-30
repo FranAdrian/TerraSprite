@@ -365,11 +365,11 @@ impl App {
             }
             if self.workshop {
                 if Modal::new("workshop".into()).show(ctx,|ui|{
-ui.set_width(400.);ui.heading("Steam Workshop");
+ui.set_width(400.);if pixel::dialog_title(ui,"Steam Workshop"){self.workshop=false;}
 ui.label(tr("Prueba el paquete en Terraria. Para compartirlo abre Workshop → Publicar paquetes de recursos, selecciona tu proyecto y revisa la visibilidad."));
 if ui.button(tr("Abrir carpeta del paquete")).clicked(){if let Err(e)=projects::open_folder(&lib.dir){self.msg=e.to_string()}}
 if ui.add_enabled(!lib.edited.is_empty(),Button::new(tr("Abrir Terraria en Steam"))).clicked(){if let Err(e)=Command::new("explorer.exe").arg("steam://rungameid/105600").spawn(){self.msg=e.to_string()}self.workshop=false}
-if ui.button(tr("Cerrar")).clicked(){self.workshop=false}
+
 }).should_close(){self.workshop=false;}
             }
             if let Some((key, action)) = pick {
@@ -392,6 +392,9 @@ if ui.button(tr("Cerrar")).clicked(){self.workshop=false}
                                 accent,
                             );
                             let (rect, hit) = ui.allocate_exact_size(text.size(), Sense::click());
+                            if hit.hovered() {
+                                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                            }
                             let down = hit.is_pointer_button_down_on();
                             let fg = ui.visuals().text_color();
                             let color = if down {
@@ -448,6 +451,9 @@ if ui.button(tr("Cerrar")).clicked(){self.workshop=false}
                         let size = vec2(width, width + 66.);
                         ui.horizontal_wrapped(|ui| {
                             let (rect, hit) = ui.allocate_exact_size(size, Sense::click());
+                            if hit.hovered() {
+                                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                            }
                             let painter = ui.painter_at(rect);
                             pixel::card(&painter, rect, hit.hovered());
                             let accent = ui.visuals().hyperlink_color;
@@ -469,6 +475,9 @@ if ui.button(tr("Cerrar")).clicked(){self.workshop=false}
                             }
                             for (path, count) in &self.projects {
                                 let (r, res) = ui.allocate_exact_size(size, Sense::click());
+                                if res.hovered() {
+                                    ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                                }
                                 let p = ui.painter_at(r);
                                 let image = Rect::from_min_size(
                                     r.min + Vec2::splat(4.),

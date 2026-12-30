@@ -64,6 +64,7 @@ pub fn dismiss_outside(ctx: &Context, input: &mut RawInput) {
 }
 
 fn style_menu(ui: &mut Ui, width: f32) {
+    ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
     ui.set_width(width);
     ui.spacing_mut().item_spacing = vec2(6., 0.);
     ui.spacing_mut().button_padding = vec2(10., 1.);

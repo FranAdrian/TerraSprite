@@ -747,6 +747,7 @@ impl LayoutState {
             );
         }
         handle.context_menu(|ui| {
+            ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
             if id == 3 {
                 self.layer_thumbnail_option(ui);
                 ui.separator();

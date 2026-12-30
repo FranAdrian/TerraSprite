@@ -64,6 +64,20 @@ fn destructive_hover_is_scoped_to_enabled_actions() {
     }
 }
 
+pub fn dialog_title(ui: &mut Ui, title: impl Into<RichText>) -> bool {
+    ui.horizontal(|ui| {
+        ui.heading(title);
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.button("×")
+                .on_hover_cursor(CursorIcon::PointingHand)
+                .on_hover_text(tr("Cerrar"))
+                .clicked()
+        })
+        .inner
+    })
+    .inner
+}
+
 pub const FONT: &[u8] = include_bytes!("../fonts/TerraSpriteUI.ttf");
 pub const UNIT: f32 = 2.;
 // The UI font has ten rows per em, one logical pixel per row.
@@ -642,10 +656,10 @@ pub fn install(ctx: &Context) {
     ctx.on_end_pass(
         "pixel controls",
         std::sync::Arc::new(|ctx| {
-            // Keep the system arrow for all interface controls, including
+            // Keep native action links and use the arrow for other controls, including
             // egui's built-in drag values. Canvas tools draw their own cursor.
             ctx.output_mut(|out| {
-                if out.cursor_icon != CursorIcon::None {
+                if !matches!(out.cursor_icon, CursorIcon::None | CursorIcon::PointingHand) {
                     out.cursor_icon = CursorIcon::Default;
                 }
             });

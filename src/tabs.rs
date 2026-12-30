@@ -465,7 +465,11 @@ impl App {
                         brand,
                         feedback.unwrap_or(accent),
                     );
-                    if hit.on_hover_text(tr("Mis proyectos")).clicked() {
+                    if hit
+                        .on_hover_cursor(CursorIcon::PointingHand)
+                        .on_hover_text(tr("Mis proyectos"))
+                        .clicked()
+                    {
                         go = Some(Page::Home);
                     }
                     if let Some(dir) = self.directory() {
@@ -619,8 +623,7 @@ impl App {
                 ctx.clone(),
             )
         });
-        lib.query.clear();
-        lib.only = true;
+        lib.reset_explorer();
         self.navigate(ctx, Page::Explorer(dir));
     }
 
@@ -873,10 +876,11 @@ mod tests {
                     _ => None,
                 })
                 .unwrap();
-            (text, image)
+            (text, image, out.platform_output.cursor_icon)
         };
         let idle = colors(vec![Event::PointerMoved(pos2(400., 400.))]);
         let over = colors(vec![Event::PointerMoved(logo)]);
+        assert_eq!(over.2, CursorIcon::PointingHand);
         assert_eq!(over, colors(vec![Event::PointerMoved(word.center())]));
         let down = colors(vec![Event::PointerButton {
             pos: word.center(),
@@ -1312,7 +1316,8 @@ mod tests {
         click(&mut app, &ctx, notice.center());
         assert!(!app.editor().unwrap().checked(12));
         click(&mut app, &ctx, film.center());
-        let split = find(&mut app, &ctx, "División manual");
+        let split = find(&mut app, &ctx, "Hoja completa");
+        assert!(find(&mut app, &ctx, "Detección automática").top() > film.bottom());
         assert!(split.top() > film.bottom());
         Ok(())
     }

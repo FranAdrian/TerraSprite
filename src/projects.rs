@@ -5,7 +5,6 @@ use anyhow::{ensure, Context as _};
 pub enum Operation {
     EditImage,
     EditInfo,
-    Rename,
     Copy,
     Delete,
     Folder,
@@ -167,7 +166,9 @@ pub fn menu(
     let id = ui.id().with(("actions", path));
     // Register the hit target even before the pointer enters the card so a
     // quick click on the dots cannot fall through to the explorer.
-    let hit = ui.interact(rect, id.with("button"), Sense::click());
+    let hit = ui
+        .interact(rect, id.with("button"), Sense::click())
+        .on_hover_cursor(CursorIcon::PointingHand);
     if !card_hovered && !ui.memory(|m| m.is_popup_open(id)) {
         return None;
     }
@@ -214,17 +215,19 @@ pub fn menu(
             ui.spacing_mut().item_spacing.y = pixel::UNIT;
             for (kind, icon, label) in [
                 (EditImage, None, tr("Editar imagen")),
-                (EditInfo, Some("menus/projects"), tr("Editar información")),
-                (Rename, Some("ui/pencil_simple"), tr("Renombrar")),
+                (EditInfo, Some("ui/pencil_simple"), tr("Editar información")),
                 (Copy, Some("ui/copy"), tr("Duplicar")),
                 (Folder, Some("ui/folder_open"), tr("Abrir carpeta")),
                 (Delete, Some("ui/trash"), tr("Eliminar")),
             ] {
-                if matches!(kind, Rename | Delete) {
+                if matches!(kind, Copy | Delete) {
                     ui.separator();
                 }
                 let (row, hit) =
                     ui.allocate_exact_size(vec2(ui.available_width(), 30.), Sense::click());
+                if hit.hovered() {
+                    ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                }
                 hit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), label));
                 let hovered = hit.hovered() || hit.is_pointer_button_down_on() || hit.has_focus();
                 let mut fg = ui.visuals().text_color();
@@ -442,10 +445,10 @@ impl App {
             .map(|(i, _)| i)
             .collect();
         let modal = Modal::new("project-action".into()).show(ctx, |ui| {
+        ui.visuals_mut().interact_cursor=Some(CursorIcon::PointingHand);
             ui.set_width(if prompt.op == EditInfo || (prompt.op == Delete && !pending.is_empty()) { 540. } else { 390. });
             let label = match prompt.op {
                 EditInfo => tr("Guardar"),
-                Rename => tr("Renombrar"),
                 Copy => tr("Duplicar"),
                 Delete => tr("Eliminar"),
                 EditImage | Folder => unreachable!(),
@@ -716,12 +719,13 @@ fn project_actions() -> Result<()> {
     fs::create_dir_all(src.join("Content/Images"))?;
     fs::copy(src.join(ICON), src.join("Content/Images/test.png"))?;
     app.project_action(&ctx, src.clone(), Copy)?;
-    let mut prompt = app.project_prompt.take().unwrap();
+    let prompt = app.project_prompt.take().unwrap();
     app.apply_project(&prompt)?;
     let copy = app.root.join("TerraSprite-Primero - Copia");
     assert_eq!(library::edited(&copy).len(), 1);
     assert!(app.apply_project(&prompt).is_err());
-    prompt.op = Rename;
+    app.project_action(&ctx, src.clone(), EditInfo)?;
+    let mut prompt = app.project_prompt.take().unwrap();
     prompt.draft.name = "Segundo".into();
     app.source = base.join("source");
     app.open_canvas(&ctx, src.clone(), ICON.into())?;

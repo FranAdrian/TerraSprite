@@ -159,13 +159,12 @@ impl App {
         let mut apply = false;
         let mut cancel = false;
         let modal = Modal::new("trash".into()).show(ctx, |ui| {
+            ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
             ui.set_width(720.);
-            ui.horizontal(|ui| {
-                ui.heading(format!("{}  ·  {}", tr("Papelera"), trash.entries.len()));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    close = ui.button(tr("Cerrar")).clicked()
-                });
-            });
+            close = pixel::dialog_title(
+                ui,
+                format!("{}  ·  {}", tr("Papelera"), trash.entries.len()),
+            );
             ui.separator();
             if trash.entries.is_empty() {
                 ui.label(tr("La papelera está vacía."));
@@ -217,7 +216,7 @@ impl App {
         }
         if let Some(choice) = &mut trash.choice {
             let modal=Modal::new("trash-choice".into()).show(ctx,|ui|{
-            ui.set_width(410.);
+            ui.visuals_mut().interact_cursor=Some(CursorIcon::PointingHand); ui.set_width(410.);
             match choice{
                 Choice::Restore(_,title)=>{
                     ui.heading(tr("Restaurar proyecto"));

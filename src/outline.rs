@@ -10,6 +10,7 @@ const VERTICAL: u16 = 0b010_000_010;
 #[derive(Clone, Copy, PartialEq)]
 struct Options {
     neighbors: u16,
+    thickness: u32,
     inside: bool,
     color: [u8; 4],
 }
@@ -61,28 +62,39 @@ impl Editor {
         // Read from the original occupancy map throughout. Newly outlined pixels
         // must never grow a second border in the same operation.
         let mut mask = Mask::new();
-        for y in 0..h {
-            for x in 0..w {
-                if !solid[(y * w + x) as usize] {
-                    continue;
-                }
-                for bit in 0..9 {
-                    if options.neighbors & (1 << bit) == 0 {
+        for _ in 0..options.thickness {
+            let mut band = Mask::new();
+            for y in 0..h {
+                for x in 0..w {
+                    if !solid[(y * w + x) as usize] {
                         continue;
                     }
-                    let (u, v) = (x + bit % 3 - 1, y + bit / 3 - 1);
-                    let bounds = (0..w).contains(&u) && (0..h).contains(&v);
-                    if bounds && solid[(v * w + u) as usize] {
-                        continue;
-                    }
-                    if options.inside {
-                        mask.insert((x, y));
-                        break;
-                    } else if bounds && self.tools.allows(u as u32, v as u32) {
-                        mask.insert((u, v));
+                    for bit in 0..9 {
+                        if options.neighbors & (1 << bit) == 0 {
+                            continue;
+                        }
+                        let (u, v) = (x + bit % 3 - 1, y + bit / 3 - 1);
+                        let bounds = (0..w).contains(&u) && (0..h).contains(&v);
+                        if bounds && solid[(v * w + u) as usize] {
+                            continue;
+                        }
+                        if options.inside {
+                            band.insert((x, y));
+                            break;
+                        } else if bounds && self.tools.allows(u as u32, v as u32) {
+                            band.insert((u, v));
+                        }
                     }
                 }
             }
+            if band.is_empty() {
+                break;
+            }
+            // Commit each band together so all directions advance by one cell.
+            for &(x, y) in &band {
+                solid[(y * w + x) as usize] = !options.inside;
+            }
+            mask.extend(band);
         }
         mask
     }
@@ -117,6 +129,7 @@ impl Outline {
     pub(super) fn new(color: [u8; 4]) -> Self {
         let initial = Options {
             neighbors: CROSS,
+            thickness: 1,
             inside: false,
             color,
         };
@@ -144,6 +157,7 @@ impl Outline {
             (HORIZONTAL, tr("Horizontal")),
             (VERTICAL, tr("Vertical")),
         ];
+        let mut caption = "";
         for (row, pair) in presets.chunks(2).enumerate() {
             ui.horizontal(|ui| {
                 for &(bits, label) in pair {
@@ -177,7 +191,9 @@ impl Outline {
                             ui.painter().rect_filled(sq, 0., fill);
                         }
                     }
-                    hit.on_hover_text(label);
+                    if hit.hovered() || hit.has_focus() {
+                        caption = label;
+                    }
                 }
                 ui.add_space(12.);
                 let inside = row == 1;
@@ -240,12 +256,15 @@ impl Outline {
                 }
             });
         }
+        ui.add_space(6.);
+        ui.add_sized(vec2(208., 24.), Label::new(caption).truncate());
     }
 
     fn color_controls(&mut self, ui: &mut Ui) {
-        ui.set_width(220.);
+        ui.set_width(330.);
         let before = self.options.color;
         pixel::picker(ui, &mut self.options.color, &mut self.hue);
+        palette::channels(ui, &mut self.options.color, &mut self.hue);
         if before != self.options.color {
             self.hex = palette::hex(self.options.color);
         }
@@ -274,7 +293,9 @@ impl Outline {
             return;
         }
         if self.rendered.is_none_or(|(old, _)| {
-            old.inside != self.options.inside || old.neighbors != self.options.neighbors
+            old.thickness != self.options.thickness
+                || old.inside != self.options.inside
+                || old.neighbors != self.options.neighbors
         }) {
             self.mask = editor.outline_mask(self.options);
         }
@@ -290,11 +311,19 @@ impl Outline {
         editor: &mut Editor,
         canvas: &settings::CanvasPrefs,
     ) -> bool {
-        ui.set_width(648.);
+        ui.set_width(776.);
         ui.horizontal(|ui| {
             ui.heading(tr("Contorno…").trim_end_matches('…'));
             ui.separator();
             ui.label(format!("{} {}", tr("Fotograma"), editor.frame + 1));
+            ui.separator();
+            ui.label(tr("Tamaño"));
+            ui.add(
+                DragValue::new(&mut self.options.thickness)
+                    .range(1..=64)
+                    .speed(0.2),
+            );
+            ui.label(format!("{} px", self.options.thickness * editor.step));
         });
         ui.separator();
         ui.horizontal_top(|ui| {
@@ -403,6 +432,9 @@ mod tests {
             }
             opt.neighbors = ALL;
             assert_eq!(e.outline_mask(opt).len(), 8);
+            opt.thickness = 2;
+            assert_eq!(e.outline_mask(opt).len(), 24);
+            opt.thickness = 1;
             opt.inside = true;
             assert_eq!(e.outline_mask(opt), Mask::from([(2, 2)]));
             let cell = e.cell(1);

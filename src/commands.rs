@@ -2,7 +2,7 @@ use super::{
     adjustments::Adjustment, icons, settings, Button, Context, DragValue, Editor, Layer, Modal,
     Path, Result, ScrollArea, SelectionMode, TextEdit, ICON,
 };
-use crate::i18n::tr;
+use crate::{i18n::tr, pixel};
 use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -513,7 +513,7 @@ impl Editor {
                     return;
                 }
                 Dialog::History=>{
-                    ui.heading(tr("Historial de deshacer"));
+                    close |= pixel::dialog_title(ui,tr("Historial de deshacer"));
                     let current=self.undo.len();
                     let count=current+self.redo.len();
                     let mut target=current;
@@ -535,7 +535,7 @@ impl Editor {
                     ui.label(format!("{current} / {count}"));
                 }
                 Dialog::Color{from,to}=>{
-                    ui.heading(tr("Reemplazar color"));
+                    close |= pixel::dialog_title(ui,tr("Reemplazar color"));
                     ui.horizontal(|ui|{
                         ui.label(tr("De"));
                         ui.color_edit_button_srgba_unmultiplied(from);
@@ -550,7 +550,7 @@ impl Editor {
                     }
                 }
                 Dialog::Text{value,height}=>{
-                    ui.heading(tr("Insertar texto"));
+                    close |= pixel::dialog_title(ui,tr("Insertar texto"));
                     ui.add(TextEdit::singleline(value).char_limit(128).hint_text(tr("Texto")));
                     ui.add(DragValue::new(height).range(5..=96).prefix(format!("{}  ",tr("Tamaño"))));
                     let points=glyphs(value,*height);
@@ -566,8 +566,7 @@ impl Editor {
                     }
                 }
             }
-            ui.separator();
-            close|=ui.button(tr("Cerrar")).clicked();
+
         });
         if !close && !(!changed && !response.any_popup_open && response.should_close()) {
             self.edit_dialog = Some(dialog);

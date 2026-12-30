@@ -28,6 +28,15 @@ const LANGUAGES: [(Language, &str); 8] = [
 thread_local! {
     static CURRENT:Cell<Language> = const {Cell::new(if cfg!(test) {Spanish} else {English})};
 }
+pub fn game_language() -> usize {
+    match CURRENT.get() {
+        Spanish => 1,
+        French => 2,
+        Portuguese => 3,
+        Chinese => 4,
+        _ => 0,
+    }
+}
 impl Language {
     pub fn activate(self) {
         CURRENT.set(self)

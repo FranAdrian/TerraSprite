@@ -468,3 +468,21 @@ Dimensiones incorrectas|Invalid dimensions|尺寸无效|अमान्य म�
 Se eliminó el PNG, pero no se pudo quitar {}.|PNG deleted, but could not remove {}.|PNG 已删除，但无法移除 {}。|PNG हट गया पर {} नहीं हटा।|حذف الملف وتعذرت إزالة {}|PNG supprimé, suppression impossible pour {}.|PNG মুছেছে কিন্তু {} মোছা যায়নি।|PNG excluído, mas não foi possível remover {}.
 Retexturas de {}|Retextures for {}|{} 纹理包|{} के टेक्सचर|خامات {}|Textures pour {}|{} এর টেক্সচার|Texturas de {}
 Elige un archivo .{}.|Choose a .{} file.|请选择 .{} 文件。|.{} फ़ाइल चुनें।|اختر ملفا بامتداد .{}|Choisissez un fichier .{}.|.{} ফাইল বাছুন।|Escolha um arquivo .{}.
+Grupos|Groups|分组|समूह|المجموعات|Groupes|গোষ্ঠী|Grupos
+Nombre del juego|In-game name|游戏名称|खेल का नाम|اسم اللعبة|Nom en jeu|খেলার নাম|Nome no jogo
+Solo archivos|Files only|仅文件|केवल फ़ाइलें|ملفات فقط|Fichiers seuls|শুধু ফাইল|Só arquivos
+ID, nombre o archivo|ID, name or file|编号、名称或文件|आईडी, नाम या फ़ाइल|رقم أو اسم أو ملف|ID, nom ou fichier|আইডি, নাম বা ফাইল|ID, nome ou arquivo
+Favoritos|Favorites|收藏|पसंदीदा|المفضلة|Favoris|প্রিয়|Favoritos
+Objetos|Items|物品|वस्तुएँ|العناصر|Objets|বস্তু|Itens
+Armas|Weapons|武器|हथियार|الأسلحة|Armes|অস্ত্র|Armas
+Materiales|Materials|材料|सामग्री|المواد|Matériaux|উপকরণ|Materiais
+Consumibles|Consumables|消耗品|उपभोग्य|المستهلكات|Consommables|ভোগ্যপণ্য|Consumíveis
+Construcción|Building|建筑|निर्माण|البناء|Construction|নির্মাণ|Construção
+Accesorios|Accessories|饰品|सहायक उपकरण|الملحقات|Accessoires|আনুষাঙ্গিক|Acessórios
+Armaduras|Armor|盔甲|कवच|الدروع|Armures|বর্ম|Armaduras
+Otros|Other|其他|अन्य|أخرى|Autres|অন্যান্য|Outros
+Proyectiles|Projectiles|射弹|प्रक्षेप्य|المقذوفات|Projectiles|প্রক্ষেপণ|Projéteis
+Bloques|Tiles|方块|ब्लॉक|الكتل|Blocs|ব্লক|Blocos
+Paredes|Walls|墙壁|दीवारें|الجدران|Murs|দেয়াল|Paredes
+Fondos|Backgrounds|背景|पृष्ठभूमि|الخلفيات|Arrière-plans|পটভূমি|Fundos
+Personaje|Character|角色|पात्र|الشخصية|Personnage|চরিত্র|Personagem

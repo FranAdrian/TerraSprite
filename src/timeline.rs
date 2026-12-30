@@ -182,32 +182,6 @@ impl Editor {
                     self.change_layout((self.stack.w, self.stack.h, 1));
                     ui.memory_mut(|m| m.close_popup());
                 }
-                ui.separator();
-                ui.label(tr("División manual"));
-                ui.add(
-                    DragValue::new(&mut self.cols)
-                        .range(1..=self.stack.w.min(128))
-                        .prefix(tr("Columnas")),
-                );
-                ui.add(
-                    DragValue::new(&mut self.rows)
-                        .range(1..=self.stack.h.min(256))
-                        .prefix(tr("Filas")),
-                );
-                let valid = self.stack.w % self.cols == 0
-                    && self.stack.h % self.rows == 0
-                    && self.rows * self.cols <= 512;
-                if !valid {
-                    ui.label(tr("Usa divisores exactos y hasta 512 cuadros."));
-                }
-                if ui.add_enabled(valid, Button::new(tr("Aplicar"))).clicked() {
-                    self.change_layout((
-                        self.stack.w / self.cols,
-                        self.stack.h / self.rows,
-                        self.cols * self.rows,
-                    ));
-                    ui.memory_mut(|m| m.close_popup());
-                }
             },
         );
     }

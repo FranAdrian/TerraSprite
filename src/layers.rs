@@ -306,6 +306,7 @@ impl Editor {
                 command = Some(LayerProperties);
             }
             hit.context_menu(|ui| {
+                ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
                 for op in [
                     LayerProperties,
                     NewLayer,
@@ -344,7 +345,10 @@ impl Editor {
         let empty = ui.available_rect_before_wrap().intersect(viewport);
         if empty.is_positive() {
             ui.interact(empty, ui.id().with("empty-layers"), Sense::click())
-                .context_menu(|ui| panels.layer_thumbnail_option(ui));
+                .context_menu(|ui| {
+                    ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
+                    panels.layer_thumbnail_option(ui);
+                });
         }
         if let Some(from) = self.layer_reorder {
             self.drop_layer(ui, viewport, origin.y, from);

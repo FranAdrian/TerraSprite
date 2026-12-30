@@ -1,6 +1,7 @@
 use super::*;
 use image::imageops::{self, FilterType};
 pub struct Atlas {
+    pub dimensions: (u32, u32),
     pub image: ColorImage,
     pub count: usize,
     pub cols: usize,
@@ -133,6 +134,7 @@ pub fn make(key: &Path, img: RgbaImage) -> Atlas {
         );
     }
     Atlas {
+        dimensions: img.dimensions(),
         image: library::image_data(&out),
         count,
         cols,
