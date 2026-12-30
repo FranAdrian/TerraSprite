@@ -195,8 +195,8 @@ impl App {
                                     ui.label(i18n::insert("{} texturas modificadas", e.count));
                                 });
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if ui
-                                        .add(icons::button(ui, "ui/trash", tr("Eliminar…")))
+                                    let button = icons::button(ui, "ui/trash", tr("Eliminar…"));
+                                    if pixel::command_button(ui, true, true, button)
                                         .on_hover_text(tr("Eliminar definitivamente"))
                                         .clicked()
                                     {
@@ -238,7 +238,7 @@ impl App {
                     ui.separator();
                     ui.horizontal(|ui|{
                         cancel=ui.button(tr("Cancelar")).clicked();
-                        apply=ui.button(tr("Eliminar para siempre")).clicked();
+                        apply=pixel::destructive(ui,tr("Eliminar para siempre")).clicked();
                     });
                 }
             }

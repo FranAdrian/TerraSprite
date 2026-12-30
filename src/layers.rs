@@ -127,8 +127,10 @@ impl Editor {
             let enabled = self.can_run(op) && self.layer_reorder.is_none();
             let image = icons::image(&bar, icon, bar.visuals().text_color());
             let hint = keys.hint(op.index());
-            let hit = bar.add_enabled(
+            let hit = pixel::command_button(
+                &mut bar,
                 enabled,
+                op == DeleteLayer,
                 Button::image(image).min_size(vec2(button_width, FOOTER)),
             );
             hit.widget_info(|| {
@@ -315,9 +317,13 @@ impl Editor {
                     if matches!(op, NewLayer | LayerUp | DeleteLayer) {
                         ui.separator();
                     }
-                    if ui
-                        .add_enabled(self.can_run(op), Button::new(settings::label(op.index())))
-                        .clicked()
+                    if pixel::command_button(
+                        ui,
+                        self.can_run(op),
+                        op == DeleteLayer,
+                        Button::new(settings::label(op.index())),
+                    )
+                    .clicked()
                     {
                         command = Some(op);
                         ui.close_menu();

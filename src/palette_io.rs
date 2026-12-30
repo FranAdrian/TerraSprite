@@ -24,7 +24,14 @@ impl PaletteAction {
             (tr("Duplicar paleta"), Self::Duplicate),
             (tr("Eliminar paleta…"), Self::Delete),
         ] {
-            if ui.button(label).clicked() {
+            if pixel::command_button(
+                ui,
+                true,
+                matches!(command, Self::Delete),
+                Button::new(label),
+            )
+            .clicked()
+            {
                 action = Some(command);
             }
         }
@@ -146,7 +153,13 @@ impl Prompt {
                 }
             };
             ui.horizontal(|ui| {
-                apply |= ui.add_enabled(valid, Button::new(button)).clicked();
+                apply |= pixel::command_button(
+                    ui,
+                    valid,
+                    matches!(self, Self::Delete),
+                    Button::new(button),
+                )
+                .clicked();
                 cancel = ui.button(tr("Cancelar")).clicked();
             });
         });

@@ -12,51 +12,36 @@ use std::{
 };
 
 const LOGO: &str = "TerraSpriteLogo.aseprite";
-fn icon_size(src: &RgbaImage, size: u32) -> RgbaImage {
-    // Pixel hinting for the 64px logo. Sample the one-pixel branches and the
-    // transparent gaps separately in the small sizes. All colors, including
-    // transparency, come from the current Aseprite composite.
-    let (rows, top, bottom): (&[u32], &[u32], &[u32]) = match (src.width(), size) {
-        (64, 16) => (
-            &[2, 4, 8, 13, 18, 23, 27, 30, 32, 34, 38, 43, 48, 50, 56, 61],
-            &[2, 6, 10, 16, 19, 22, 28, 30, 34, 36, 44, 45, 48, 54, 58, 62],
-            &[2, 6, 10, 16, 19, 22, 28, 30, 34, 36, 44, 45, 48, 54, 58, 62],
-        ),
-        (64, 24) => (
-            &[
-                0, 2, 4, 6, 9, 13, 16, 19, 23, 26, 28, 30, 32, 33, 37, 40, 44, 46, 48, 50, 53, 56,
-                60, 62,
-            ],
-            &[
-                1, 4, 7, 10, 13, 16, 18, 19, 22, 26, 29, 30, 34, 36, 39, 42, 45, 47, 49, 52, 55,
-                57, 60, 62,
-            ],
-            &[
-                0, 3, 6, 9, 12, 16, 19, 22, 24, 27, 29, 30, 34, 36, 38, 41, 44, 47, 49, 52, 56, 58,
-                60, 63,
-            ],
-        ),
-        (64, 32) => (
-            &[
-                0, 2, 4, 6, 9, 11, 13, 15, 17, 18, 20, 22, 24, 26, 28, 30, 32, 33, 35, 37, 40, 41,
-                44, 45, 48, 50, 51, 53, 56, 59, 61, 63,
-            ],
-            &[
-                1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 20, 22, 24, 26, 28, 30, 33, 35, 37, 39, 41, 43,
-                45, 47, 49, 51, 53, 55, 57, 59, 61, 63,
-            ],
-            &[
-                1, 3, 5, 7, 9, 11, 13, 14, 16, 18, 20, 22, 24, 27, 28, 31, 33, 36, 38, 40, 42, 44,
-                46, 49, 51, 53, 55, 57, 59, 61, 62, 63,
-            ],
-        ),
-        _ => return imageops::resize(src, size, size, imageops::Nearest),
+// Preserve the single-pixel branches of the original 64px Aseprite logo.
+fn menu_icon(src: &RgbaImage) -> RgbaImage {
+    let mut icon = if src.width() == 64 {
+        let rows = [2, 4, 8, 13, 18, 23, 27, 30, 32, 34, 38, 43, 48, 50, 56, 61];
+        let cols = [2, 6, 10, 16, 19, 22, 28, 30, 34, 36, 44, 45, 48, 54, 58, 62];
+        RgbaImage::from_fn(16, 16, |x, y| src[(cols[x as usize], rows[y as usize])])
+    } else {
+        imageops::resize(src, 16, 16, imageops::Nearest)
     };
-    RgbaImage::from_fn(size, size, |x, y| {
-        let row = rows[y as usize];
-        let cols = if row < 31 { top } else { bottom };
-        src[(cols[x as usize], row)]
-    })
+    for p in icon.pixels_mut().filter(|p| p[3] != 0) {
+        p.0[..3].fill(255);
+    }
+    icon
+}
+
+// Match home_logo's four one-pixel offsets against the light panel.
+// Keep the editable PNG unoutlined so its theme and hover tints still work.
+fn windows_icon(menu: &RgbaImage) -> RgbaImage {
+    let mut icon = menu.clone();
+    for (x, y, pixel) in menu.enumerate_pixels().filter(|(_, _, p)| p[3] != 0) {
+        for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+            let pos = (x.wrapping_add_signed(dx), y.wrapping_add_signed(dy));
+            if let Some(p) = icon.get_pixel_mut_checked(pos.0, pos.1) {
+                if p[3] == 0 {
+                    *p = image::Rgba([16, 92, 183, pixel[3]]);
+                }
+            }
+        }
+    }
+    icon
 }
 
 fn export_logo(out: &Path) -> Result<(), Box<dyn std::error::Error>> {
@@ -75,18 +60,15 @@ fn export_logo(out: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let mut frames = Vec::new();
     let mut small = Vec::new();
     let mut full = Vec::new();
+    imageops::resize(&square, 64, 64, imageops::Nearest)
+        .write_to(&mut Cursor::new(&mut full), image::ImageFormat::Png)?;
+    let menu = menu_icon(&square);
+    menu.write_to(&mut Cursor::new(&mut small), image::ImageFormat::Png)?;
+    let windows = windows_icon(&menu);
     for n in [16, 24, 32, 48, 64, 128, 256] {
-        let mut icon = icon_size(&square, n);
-        // The pack cover keeps the source artwork. Windows and Home use
-        // the white application silhouette at every resolution.
+        let icon = imageops::resize(&windows, n, n, imageops::Nearest);
         if n == 64 {
-            icon.write_to(&mut Cursor::new(&mut full), image::ImageFormat::Png)?;
-        }
-        for p in icon.pixels_mut().filter(|p| p[3] != 0) {
-            p.0[..3].fill(255);
-        }
-        if n == 16 {
-            icon.write_to(&mut Cursor::new(&mut small), image::ImageFormat::Png)?;
+            icon.save(out.join("window.png"))?;
         }
         frames.push(IcoFrame::as_png(&icon, n, n, ExtendedColorType::Rgba8)?);
     }

@@ -1,4 +1,4 @@
-# TerraSprite 0.2 · Rust for Windows x64
+# TerraSprite 0.3.0 · Rust for Windows x64
 
 - **[Windows x64 · App and resources (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** includes the compiled app, editable icons, logo, fonts, translations, licenses, and this guide.
 - **[Windows x64 · App, resources and Rust source (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64-with-source.zip)** includes everything above and the full project in `source/`.
@@ -44,7 +44,7 @@ The second test command requires Terraria to be installed in Steam's default loc
 The tool and control icons include adaptations of [Pixelarticons 2.4.2](https://github.com/halfmage/pixelarticons) by Gerrit Halfmann. See `PIXELARTICONS-LICENSE.txt` for the MIT license.
 
 
-# TerraSprite 0.2 · Rust para Windows x64
+# TerraSprite 0.3.0 · Rust para Windows x64
 
 - **[Windows x64 · Aplicación y recursos (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** incluye el programa compilado, iconos editables, logo, fuentes, traducciones, licencias y esta guía.
 - **[Windows x64 · Aplicación, recursos y código Rust (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64-with-source.zip)** incluye todo lo anterior y el proyecto completo en `source/`.

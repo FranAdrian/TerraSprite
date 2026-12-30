@@ -166,7 +166,16 @@ Desplazar abajo|Shift down|向下移动|नीचे खिसकाएँ|إز�
 Escala de grises|Grayscale|灰度|धूसर|تدرج رمادي|Niveaux de gris|ধূসর|Tons de cinza
 Aclarar|Lighten|变亮|हल्का करें|تفتيح|Éclaircir|হালকা করুন|Clarear
 Oscurecer|Darken|变暗|गहरा करें|تغميق|Assombrir|গাঢ় করুন|Escurecer
-Silueta|Silhouette|剪影|छाया|ظل|Silhouette|ছায়া|Silhueta
+Contorno…|Outline…|描边…|रूपरेखा…|حدود…|Contour…|রূপরেখা…|Contorno…
+Exterior|Outside|外侧|बाहर|خارجي|Extérieur|বাইরে|Exterior
+Interior|Inside|内侧|अंदर|داخلي|Intérieur|ভিতরে|Interior
+Sin esquinas|Without corners|不含对角|बिना कोनों के|بدون زوايا|Sans coins|কোণ ছাড়া|Sem cantos
+Con esquinas|With corners|含对角|कोनों सहित|مع الزوايا|Avec coins|কোণ সহ|Com cantos
+Horizontal|Horizontal|水平|क्षैतिज|أفقي|Horizontal|অনুভূমিক|Horizontal
+Vertical|Vertical|垂直|लंबवत|عمودي|Vertical|উল্লম্ব|Vertical
+Pixel Perfect|Pixel Perfect|完美像素|पिक्सेल परफेक्ट|بكسل مثالي|Pixel Perfect|পিক্সেল পারফেক্ট|Pixel Perfect
+Shift + clic: unir con el último punto del lápiz.|Shift-click to draw a line from the last pencil point.|按住 Shift 单击，从上一个铅笔点画直线。|पिछले बिंदु से रेखा बनाने के लिए Shift दबाकर क्लिक करें।|اضغط Shift وانقر لرسم خط من آخر نقطة|Maj + clic pour tracer une ligne depuis le dernier point du crayon.|শেষ বিন্দু থেকে রেখা আঁকতে Shift চেপে ক্লিক করুন।|Shift + clique para traçar uma linha desde o último ponto do lápis.
+Evita píxeles extra en las esquinas al dibujar a mano alzada.|Avoid extra pixels at corners when drawing freehand.|徒手绘制时避免拐角处多余的像素。|हाथ से बनाते समय कोनों पर अतिरिक्त पिक्सेल हटाएँ।|تجنب البكسلات الزائدة في الزوايا عند الرسم الحر|Évite les pixels superflus dans les angles du tracé à main levée.|হাতে আঁকার সময় কোণে অতিরিক্ত পিক্সেল এড়ান।|Evita pixels extras nos cantos ao desenhar à mão livre.
 Eliminar capa|Delete layer|删除图层|परत हटाएँ|حذف الطبقة|Supprimer le calque|স্তর মুছুন|Excluir camada
 Subir capa|Raise layer|上移图层|परत ऊपर|رفع الطبقة|Monter le calque|স্তর উপরে|Subir camada
 Bajar capa|Lower layer|下移图层|परत नीचे|خفض الطبقة|Descendre le calque|স্তর নিচে|Descer camada

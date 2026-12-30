@@ -314,7 +314,7 @@ impl Editor {
                     self.sample_edit = Some(SampleEdit::new(ColorTarget::Sample(i), c, self.hue));
                     ui.close_menu();
                 }
-                if ui.button(tr("Eliminar color")).clicked() {
+                if pixel::destructive(ui, tr("Eliminar color")).clicked() {
                     remove = Some(i);
                     ui.close_menu();
                 }

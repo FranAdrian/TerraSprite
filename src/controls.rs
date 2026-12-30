@@ -40,6 +40,7 @@ impl Editor {
                 .on_hover_text(keys.hint(13));
             ui.spacing_mut().button_padding = padding;
             if self.tools.grid != self.step {
+                self.pencil.reset();
                 self.clear_selection();
                 self.tools.grid = self.step;
             }
@@ -70,6 +71,12 @@ impl Editor {
             ui.separator();
             self.symmetry_buttons(ui);
 
+            // Keep the tool options together, with the same row height when
+            // switching tools so a fitted sprite stays under the pointer.
+            if ui.available_size_before_wrap().x < 332. {
+                ui.end_row();
+                ui.allocate_space(vec2(0., 34.));
+            }
             if !self.play {
                 // Keep the canvas in place while comparing the same pixels.
                 if self.compare {
@@ -110,6 +117,12 @@ impl Editor {
                         )],
                     );
                     self.brush_preview ^= preview.clicked();
+                    if self.tool == 0 {
+                        pixel::checkbox(ui, &mut self.pencil.perfect, tr("Pixel Perfect"))
+                            .on_hover_text(tr(
+                                "Evita píxeles extra en las esquinas al dibujar a mano alzada.",
+                            ));
+                    }
                 }
                 if matches!(self.tool, 9 | 10) {
                     let label = if self.tool == 9 {

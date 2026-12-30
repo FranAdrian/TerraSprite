@@ -152,14 +152,17 @@ pub(super) struct Tools {
     pub(super) grid: u32,
     pub(super) active: usize,
 }
-fn line((x, y): Pt, (u, v): Pt, out: &mut Mask) {
+pub(super) fn line_points((x, y): Pt, (u, v): Pt) -> impl Iterator<Item = Pt> {
     let n = (x - u).abs().max((y - v).abs()).max(1);
-    for i in 0..=n {
-        out.insert((
+    (0..=n).map(move |i| {
+        (
             (x * (n - i) + u * i + n / 2) / n,
             (y * (n - i) + v * i + n / 2) / n,
-        ));
-    }
+        )
+    })
+}
+fn line(a: Pt, b: Pt, out: &mut Mask) {
+    out.extend(line_points(a, b));
 }
 fn geometry(tool: usize, path: &[Pt]) -> Mask {
     let mut out = Mask::new();
@@ -290,8 +293,12 @@ impl Editor {
     }
 
     pub(super) fn editable(&self) -> bool {
-        let l = &self.stack.layers[self.stack.active];
-        !l.locked && l.visible && !self.play && !self.compare
+        self.stack
+            .layers
+            .get(self.stack.active)
+            .is_some_and(|l| !l.locked && l.visible)
+            && !self.play
+            && !self.compare
     }
     pub(super) fn dims(&self, c: Cell) -> Pt {
         (

@@ -21,6 +21,7 @@ impl Editor {
         )
     }
     pub(super) fn switch(&mut self, n: u32) {
+        self.pencil.reset();
         self.clear_selection();
         self.frame = n % self.layout.2;
         self.last = None;

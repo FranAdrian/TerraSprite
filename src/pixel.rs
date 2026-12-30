@@ -1,5 +1,69 @@
 use super::*;
 use egui::emath::GuiRounding;
+// Style individual destructive actions without changing menu layout or widget IDs.
+pub fn command_button(
+    ui: &mut Ui,
+    enabled: bool,
+    destructive: bool,
+    button: Button<'_>,
+) -> Response {
+    if !enabled || !destructive {
+        return ui.add_enabled(enabled, button);
+    }
+    let saved = ui.style().clone();
+    let v = ui.visuals_mut();
+    v.override_text_color = None;
+    for state in [&mut v.widgets.hovered, &mut v.widgets.active] {
+        state.bg_fill = projects::DELETE_HOVER;
+        state.weak_bg_fill = projects::DELETE_HOVER;
+        state.bg_stroke.color = projects::DELETE_HOVER;
+        state.fg_stroke.color = Color32::WHITE;
+    }
+    let hit = ui.add(button);
+    ui.set_style(saved);
+    hit
+}
+
+pub fn destructive(ui: &mut Ui, label: &str) -> Response {
+    command_button(ui, true, true, Button::new(label))
+}
+
+#[test]
+fn destructive_hover_is_scoped_to_enabled_actions() {
+    let ctx = Context::default();
+    for theme in [Visuals::light(), Visuals::dark()] {
+        ctx.set_visuals(theme);
+        let mut center = Pos2::ZERO;
+        let mut frame = |pos, enabled, danger| {
+            let out = ctx.run(
+                RawInput {
+                    events: vec![Event::PointerMoved(pos)],
+                    ..Default::default()
+                },
+                |ctx| {
+                    CentralPanel::default().show(ctx, |ui| {
+                        let original = ui.visuals().widgets.hovered.weak_bg_fill;
+                        center = command_button(ui, enabled, danger, Button::new("Eliminar"))
+                            .rect
+                            .center();
+                        assert_eq!(original, ui.visuals().widgets.hovered.weak_bg_fill);
+                    });
+                },
+            );
+            let red = out
+                .shapes
+                .iter()
+                .any(|s| matches!(&s.shape, Shape::Rect(r) if r.fill == projects::DELETE_HOVER));
+            (center, red)
+        };
+        let (p, idle) = frame(Pos2::ZERO, true, true);
+        assert!(!idle);
+        assert!(frame(p, true, true).1);
+        assert!(!frame(p, true, false).1);
+        assert!(!frame(p, false, true).1);
+    }
+}
+
 pub const FONT: &[u8] = include_bytes!("../fonts/TerraSpriteUI.ttf");
 pub const UNIT: f32 = 2.;
 // The UI font has ten rows per em, one logical pixel per row.

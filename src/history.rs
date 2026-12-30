@@ -31,6 +31,7 @@ impl Editor {
     }
 
     pub(super) fn record(&mut self, old: Stack) {
+        self.pencil.reset();
         self.redo.clear();
         self.undo.push(self.snapshot(old));
         let cap = (96_000_000 / self.flat.as_raw().len()).clamp(1, 80);
@@ -60,6 +61,7 @@ impl Editor {
     pub(super) fn history(&mut self, redo: bool) {
         let from = if redo { &mut self.redo } else { &mut self.undo };
         let Some(target) = from.pop() else { return };
+        self.pencil.reset();
         let current = self.snapshot(self.stack.clone());
         let to = if redo { &mut self.undo } else { &mut self.redo };
         to.push(current);

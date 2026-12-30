@@ -385,17 +385,46 @@ if ui.button(tr("Cerrar")).clicked(){self.workshop=false}
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         let accent = ui.visuals().hyperlink_color;
-                        let title = |s| RichText::new(s).color(accent).size(pixel::TYPE).strong();
-                        ui.label(title(tr("MIS PROYECTOS")));
+                        let title = |ui: &mut Ui, s: &str| {
+                            let text = ui.painter().layout_no_wrap(
+                                s.to_owned(),
+                                FontId::proportional(pixel::TYPE),
+                                accent,
+                            );
+                            let (rect, hit) = ui.allocate_exact_size(text.size(), Sense::click());
+                            let down = hit.is_pointer_button_down_on();
+                            let fg = ui.visuals().text_color();
+                            let color = if down {
+                                accent.lerp_to_gamma(fg, 0.5)
+                            } else if hit.hovered() || hit.has_focus() {
+                                fg
+                            } else {
+                                accent
+                            };
+                            let pos = rect.min + vec2(0., if down { pixel::UNIT } else { 0. });
+                            ui.painter()
+                                .galley_with_override_text_color(pos, text, color);
+                            if hit.hovered() || hit.has_focus() {
+                                ui.painter().hline(
+                                    rect.x_range(),
+                                    rect.bottom() + pixel::UNIT,
+                                    Stroke::new(pixel::UNIT, color),
+                                );
+                            }
+                            hit.widget_info(|| {
+                                WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), s)
+                            });
+                            hit.clicked()
+                        };
+                        if title(ui, tr("MIS PROYECTOS")) {
+                            self.scan();
+                        }
                         ui.add_space(6.);
                         let (divider, _) =
                             ui.allocate_exact_size(vec2(pixel::UNIT, pixel::TYPE), Sense::hover());
                         ui.painter().rect_filled(divider, 0., accent);
                         ui.add_space(6.);
-                        if ui
-                            .add(Label::new(title(tr("PAPELERA"))).sense(Sense::click()))
-                            .clicked()
-                        {
+                        if title(ui, tr("PAPELERA")) {
                             match trash::Trash::read(self, ctx) {
                                 Ok(trash) => self.trash = Some(trash),
                                 Err(e) => self.msg = e.to_string(),

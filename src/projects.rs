@@ -489,12 +489,11 @@ impl App {
             ui.horizontal(|ui| {
                 cancel = ui.button(tr("Cancelar")).clicked();
                 if prompt.op == Delete && !pending.is_empty() {
-                    save = ui.button(tr("Guardar y eliminar")).clicked();
-                    apply = save || ui.button(tr("Descartar y eliminar")).clicked();
+                    save = pixel::destructive(ui,tr("Guardar y eliminar")).clicked();
+                    apply = save || pixel::destructive(ui,tr("Descartar y eliminar")).clicked();
                     return;
                 }
-                apply = ui
-                    .add_enabled(
+                apply = pixel::command_button(ui,
                         prompt.op == Delete
                             || (valid(prompt.draft.name.trim())
                                 && if prompt.op == EditInfo {
@@ -502,7 +501,7 @@ impl App {
                                 } else {
                                     prompt.draft.name.trim() != name(&prompt.path)
                                 }),
-                        Button::new(label),
+                        prompt.op == Delete, Button::new(label),
                     )
                     .clicked();
             });

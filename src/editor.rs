@@ -18,10 +18,14 @@ pub use layouts::{LayoutAction, Layouts};
 mod history;
 #[path = "layers.rs"]
 mod layers;
+#[path = "outline.rs"]
+mod outline;
 #[path = "palette.rs"]
 mod palette;
 #[path = "palette_io.rs"]
 mod palette_io;
+#[path = "pencil.rs"]
+mod pencil;
 pub use palette_io::PaletteAction;
 #[path = "resize.rs"]
 mod resize;
@@ -44,6 +48,7 @@ pub struct Editor {
     tips: [brush::Brush; 2],
     brushes: brush::Shelf,
     brush_preview: bool,
+    pencil: pencil::Pencil,
     sizing_brush: bool,
     constrain_shape: bool,
     filled_shapes: [bool; 2],
@@ -131,6 +136,7 @@ impl Editor {
         self.drag_sample = None;
         self.layer_reorder = None;
         self.last = None;
+        self.pencil.reset();
     }
     pub fn tab_thumbnail(&self, painter: &Painter, area: Rect) {
         let frame = self.cell(self.frame);
@@ -252,6 +258,7 @@ impl Editor {
             tips: Default::default(),
             brushes: brush::Shelf::new(lib),
             brush_preview: true,
+            pencil: Default::default(),
             sizing_brush: false,
             constrain_shape: false,
             filled_shapes: [false; 2],
@@ -404,6 +411,8 @@ impl Editor {
             Some(28) if self.available(28) => {
                 let mask = self.tools.mask.clone();
                 self.paint_mask(self.cell(self.frame), &mask, [0; 4]);
+                // paint_mask already recorded the original pixels and mask together.
+                self.tools.clear();
             }
             Some(11) => self.grid = !self.grid,
             Some(12) if self.available(12) => self.compare = !self.compare,
@@ -436,6 +445,10 @@ impl Editor {
                             _ => i + 16,
                         };
                         let mut hint = keys.hint(id);
+                        if i == 0 {
+                            hint.push('\n');
+                            hint.push_str(tr("Shift + clic: unir con el último punto del lápiz."));
+                        }
                         if i == HAND {
                             hint.push_str(
                                 tr("\nTambién puedes arrastrar con Espacio o el botón central."),
@@ -479,6 +492,9 @@ impl Editor {
         CentralPanel::default()
             .show(ctx, |ui| -> Result<()> {
                 self.tool_options(ui, keys)?;
+                if self.tool != 0 || self.tools.active != self.stack.active || !self.editable() {
+                    self.pencil.reset();
+                }
                 if self.tools.active != self.stack.active || !matches!(self.tool, 4..=7) {
                     self.tools.under = None;
                     self.tools.active = self.stack.active;
@@ -628,6 +644,9 @@ impl Editor {
                         }
                     }
                     true
+                } else if self.tool == 0 && mods.shift && self.tools.transform_drag.is_none() {
+                    // Clip a pencil segment to the selection even at its handles.
+                    false
                 } else {
                     self.handles(ctx, &painter, rect, &response)
                 };
@@ -665,15 +684,22 @@ impl Editor {
                     {
                         self.preview_region(&painter, rect, cell, (x / self.step, y / self.step));
                         previewing = true;
-                    } else if self.tool < 2 {
-                        self.preview_brush(
-                            &painter,
-                            rect,
-                            cell,
-                            (x / self.step, y / self.step),
-                            ink,
-                            &keys.canvas,
-                        );
+                    } else if self.tool < 2 && !self.pencil.joining {
+                        let at = (x / self.step, y / self.step);
+                        let segment = if self.tool == 0 && mods.shift && idle && self.editable() {
+                            self.pencil_segment(cell, at)
+                        } else {
+                            None
+                        };
+                        let joining = segment.is_some();
+                        let (points, color) = segment.unwrap_or_else(|| {
+                            (self.brush_points(cell, at).into_iter().collect(), ink)
+                        });
+                        self.preview_brush(&painter, rect, cell, &points, color, &keys.canvas);
+                        if joining && (primary || right) {
+                            self.commit_segment(cell, at, &points, color);
+                            ctx.request_repaint();
+                        }
                     }
                     if self.tool == 3 && (response.clicked() || response.secondary_clicked()) {
                         let sampled = self.flat[(x + cell.x, y + cell.y)].0;
@@ -698,50 +724,39 @@ impl Editor {
                                 mods.shift,
                             );
                         }
-                    } else if self.tool <= 2 && (primary || right) {
-                        let layer = &self.stack.layers[self.stack.active];
-                        if layer.visible && !layer.locked {
-                            let x = x / self.step;
-                            let y = y / self.step;
-                            let (a, b) = self.last.unwrap_or((x, y));
-                            if self.tool == 2 && self.last.is_none() {
-                                self.fill_at(cell, (x, y), ink);
-                                ctx.request_repaint();
-                            }
-
-                            if self.last != Some((x, y)) && self.tool != 2 {
-                                let mut painted = false;
-                                let n = a.abs_diff(x).max(b.abs_diff(y)).max(1);
-                                for j in 1..=n {
-                                    let point =
-                                        ((a * (n - j) + x * j) / n, (b * (n - j) + y * j) / n);
-                                    for (u, v) in self.brush_points(cell, point) {
-                                        if !painted && self.last.is_none() {
-                                            self.record(self.stack.clone());
-                                        }
-                                        painted = true;
-                                        self.stack.paint_cell(
-                                            cell,
-                                            u * self.step,
-                                            v * self.step,
-                                            self.step,
-                                            if self.tool == 1 { [0; 4] } else { ink },
-                                            false,
-                                        );
-                                    }
-                                }
-                                if painted {
-                                    self.refresh();
-                                    ctx.request_repaint();
-                                    next = Some((x, y));
-                                } else {
-                                    next = self.last;
-                                }
+                    } else if self.tool == 2 && (primary || right) && self.editable() {
+                        let at = (x / self.step, y / self.step);
+                        if self.last.is_none() {
+                            self.fill_at(cell, at, ink);
+                            ctx.request_repaint();
+                        }
+                        next = Some(at);
+                    } else if self.tool < 2 && !self.pencil.joining && self.editable() {
+                        let ending = self.last.is_some() && response.drag_stopped();
+                        if primary || right || ending {
+                            let at = (x / self.step, y / self.step);
+                            let relative =
+                                v / self.step as f32 - vec2(at.0 as f32 + 0.5, at.1 as f32 + 0.5);
+                            // A passing corner is provisional. Explicit clicks and the
+                            // final point of a drag always count, even at the cell edge.
+                            let near_center = relative.length_sq() <= 0.45_f32.powi(2)
+                                || (!left_down && !right_down);
+                            let color = if self.tool == 1 {
+                                [0; 4]
+                            } else if response.drag_stopped_by(PointerButton::Secondary) {
+                                self.secondary
                             } else {
-                                next = Some((x, y));
+                                ink
+                            };
+                            next = self.freehand(cell, at, color, near_center);
+                            if self.last != next {
+                                ctx.request_repaint();
                             }
                         }
                     }
+                }
+                if !left_down && !right_down {
+                    self.pencil.joining = false;
                 }
                 if !previewing {
                     self.clear_hover();
@@ -804,7 +819,11 @@ impl Editor {
                         } else {
                             self.tool
                         };
-                        icons::icon_cursor(ctx, pos, self.tool_icon(tool));
+                        icons::icon_cursor(
+                            ctx,
+                            pos,
+                            self.tool_icon(if tool == 8 { 0 } else { tool }),
+                        );
                     }
                 }
                 if self.compare

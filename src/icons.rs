@@ -235,13 +235,10 @@ pub fn window_icon() -> std::sync::Arc<IconData> {
     std::sync::Arc::new(window_icon_data(load("application")))
 }
 fn window_icon_data(icon: RgbaImage) -> IconData {
-    // Use the full logo for Windows unless the user customized the Home icon.
     let img = if icon == original("application") {
-        let mut logo = pixel::emblem();
-        for p in logo.pixels_mut().filter(|p| p[3] != 0) {
-            p.0[..3].fill(255);
-        }
-        logo
+        image::load_from_memory(include_bytes!(concat!(env!("OUT_DIR"), "/window.png")))
+            .expect("generated window icon")
+            .into_rgba8()
     } else {
         icon
     };
@@ -783,11 +780,27 @@ fn tool_cursor_render_and_reload() {
 fn window_logo_respects_custom_application_png() {
     let mut icon = original("application");
     let built_in = window_icon_data(icon.clone());
+    let ctx = Context::default();
+    Settings::default().apply(&ctx);
+    let edge_color = ctx.style().visuals.hyperlink_color;
     assert_eq!((built_in.width, built_in.height), (64, 64));
-    for (pixel, original) in built_in.rgba.chunks_exact(4).zip(pixel::emblem().pixels()) {
-        assert_eq!(pixel[3], original[3]);
-        if pixel[3] != 0 {
-            assert_eq!(&pixel[..3], &[255; 3]);
+    for (index, pixel) in built_in.rgba.chunks_exact(4).enumerate() {
+        let x = (index % 64 / 4) as u32;
+        let y = (index / 64 / 4) as u32;
+        if icon[(x, y)][3] != 0 {
+            assert_eq!(pixel, icon[(x, y)].0);
+        } else {
+            let edge = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                .into_iter()
+                .any(|(dx, dy)| {
+                    icon.get_pixel_checked(x.wrapping_add_signed(dx), y.wrapping_add_signed(dy))
+                        .is_some_and(|p| p[3] != 0)
+                });
+            if edge {
+                assert_eq!(&pixel[..3], &edge_color.to_array()[..3]);
+            } else {
+                assert_eq!(pixel[3], 0);
+            }
         }
     }
 

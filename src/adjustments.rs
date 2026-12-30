@@ -421,12 +421,13 @@ fn curve_editor(ui: &mut Ui, points: &mut Vec<Point>, selected: &mut usize) {
         );
         ui.label(tr("Salida"));
         ui.add(DragValue::new(&mut points[*selected][1]).range(0..=255));
-        if ui
-            .add_enabled(
-                *selected > 0 && *selected + 1 < points.len(),
-                Button::new(tr("Quitar")),
-            )
-            .clicked()
+        if pixel::command_button(
+            ui,
+            *selected > 0 && *selected + 1 < points.len(),
+            true,
+            Button::new(tr("Quitar")),
+        )
+        .clicked()
         {
             points.remove(*selected);
             *selected -= 1;

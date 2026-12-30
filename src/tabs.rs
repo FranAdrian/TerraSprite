@@ -757,13 +757,15 @@ impl App {
                     }
                     .into(),
                 );
-                discard = ui
-                    .button(if many {
+                discard = pixel::destructive(
+                    ui,
+                    if many {
                         tr("Descartar todo")
                     } else {
                         tr("Descartar")
-                    })
-                    .clicked();
+                    },
+                )
+                .clicked();
                 cancel = ui.button(tr("Cancelar")).clicked();
             });
         });

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 // Keep the menu command's slot so saved shortcuts after it retain their indices.
 pub const PLAYBACK: usize = 10;
 const NEW_PROJECT: usize = 16;
-const KEYMAP_VERSION: u8 = 1;
+const KEYMAP_VERSION: u8 = 2;
 pub const LABELS: [&str; 29] = [
     "Lápiz",
     "Borrador",
@@ -255,6 +255,15 @@ impl Settings {
                 prefs.keys[NEW_PROJECT] = "Ctrl+Shift+N".into();
             } else if layer_default && !prefs.keys.iter().any(|k| k == "Ctrl+N") {
                 prefs.keys[layer] = "Ctrl+N".into();
+            }
+        }
+        if prefs.keymap_version < 2 {
+            // Outline reuses the old Silhouette slot. Keep custom bindings intact.
+            let index = editor::EditCommand::Outline.index();
+            if prefs.keys.get(index).is_some_and(String::is_empty)
+                && !prefs.keys.iter().any(|key| key == "Shift+O")
+            {
+                prefs.keys[index] = "Shift+O".into();
             }
             prefs.keymap_version = KEYMAP_VERSION;
         }
@@ -724,7 +733,12 @@ impl Dialog {
         }
         let modal = Modal::new("settings".into()).show(ctx, |ui| {
             ui.set_width(620.);
-            ui.heading(tr("Preferencias"));
+            ui.horizontal(|ui| {
+                ui.heading(tr("Preferencias"));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.label(concat!("TerraSprite v", env!("CARGO_PKG_VERSION")));
+                });
+            });
             tabs::preferences(
                 ui,
                 &mut self.tab,
@@ -811,6 +825,44 @@ fn shortcuts() {
     }
     assert!(serde_json::from_slice::<Settings>(&serde_json::to_vec(&s).unwrap()).unwrap() == s);
 }
+#[test]
+fn outline_migration_keeps_custom_keys() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("settings.json");
+    let index = editor::EditCommand::Outline.index();
+    let mut profile = Settings::default();
+    profile.keymap_version = 1;
+    profile.keys[index].clear();
+    model::atomic(&path, &serde_json::to_vec(&profile)?)?;
+    let upgraded = Settings::load(&path);
+    assert_eq!(upgraded.keys[index], "Shift+O");
+    let ctx = Context::default();
+    let _ = ctx.run(
+        RawInput {
+            modifiers: Modifiers::SHIFT,
+            events: vec![Event::Key {
+                key: Key::O,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::SHIFT,
+            }],
+            ..Default::default()
+        },
+        |ctx| {
+            assert_eq!(upgraded.shortcut(ctx, false, true), Some(index));
+            assert_eq!(upgraded.shortcut(ctx, true, true), None);
+        },
+    );
+    profile.keys[0] = "Shift+O".into();
+    model::atomic(&path, &serde_json::to_vec(&profile)?)?;
+    assert!(Settings::load(&path).keys[index].is_empty());
+    profile.keys[index] = "Ctrl+F9".into();
+    model::atomic(&path, &serde_json::to_vec(&profile)?)?;
+    assert_eq!(Settings::load(&path).keys[index], "Ctrl+F9");
+    Ok(())
+}
+
 #[test]
 fn migrate_layer_and_project_shortcuts_once() -> Result<()> {
     let layer = editor::EditCommand::NewLayer.index();

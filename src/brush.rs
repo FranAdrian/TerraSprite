@@ -257,7 +257,7 @@ impl Editor {
                 delete = ui
                     .add(
                         Button::new(RichText::new(tr("Eliminar")).color(Color32::WHITE))
-                            .fill(Color32::from_rgb(194, 38, 53)),
+                            .fill(projects::DELETE_HOVER),
                     )
                     .clicked();
             });
@@ -482,11 +482,10 @@ impl Editor {
         painter: &Painter,
         rect: Rect,
         cell: Cell,
-        at: (u32, u32),
+        points: &HashSet<(u32, u32)>,
         ink: [u8; 4],
         canvas: &settings::CanvasPrefs,
     ) {
-        let points: HashSet<_> = self.brush_points(cell, at).into_iter().collect();
         let preview = self.tool < 2
             && self.brush_preview
             && self.editable()
@@ -497,7 +496,7 @@ impl Editor {
         let visible = painter.clip_rect().intersect(rect);
         let mut pixels = Mesh::default();
         let mut edges = Vec::new();
-        for &(x, y) in &points {
+        for &(x, y) in points {
             let origin = rect.min + vec2(x as f32, y as f32) * pitch;
             let r = Rect::from_min_size(origin, Vec2::splat(pitch)).intersect(rect);
             if !visible.intersects(r) {

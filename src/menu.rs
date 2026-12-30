@@ -188,7 +188,12 @@ impl Menu<'_> {
         } else {
             button
         };
-        let hit = ui.add_enabled(enabled, button);
+        let hit = pixel::command_button(
+            ui,
+            enabled,
+            id == 28 || id == Op::DeleteLayer.index(),
+            button,
+        );
         let p = if mirror {
             hit.rect.right_center() - vec2(16., 0.)
         } else {
@@ -253,7 +258,7 @@ impl Menu<'_> {
             rule(ui);
             self.ops(ui, &[Lighter, Darker, Mono]);
         });
-        self.submenu(ui, tr("Efectos"), &[Silhouette]);
+        self.submenu(ui, tr("Efectos"), &[Outline]);
         self.command(ui, Text.index());
         rule(ui);
         self.item(ui, tr("Iconos de la interfaz…"), true, MenuAction::Icons);

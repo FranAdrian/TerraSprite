@@ -36,7 +36,7 @@ pub enum Command {
     Mono,
     Lighter,
     Darker,
-    Silhouette,
+    Outline,
     DeleteLayer,
     LayerUp,
     LayerDown,
@@ -92,7 +92,7 @@ pub const EXTRA: &[(Command, &str, &str)] = &[
     (Mono, "Escala de grises", ""),
     (Lighter, "Aclarar", ""),
     (Darker, "Oscurecer", ""),
-    (Silhouette, "Silueta", ""),
+    (Outline, "Contorno…", "Shift+O"),
     (DeleteLayer, "Eliminar capa", ""),
     (LayerUp, "Subir capa", ""),
     (LayerDown, "Bajar capa", ""),
@@ -143,6 +143,7 @@ impl Command {
 pub(super) enum Dialog {
     History,
     Adjustment(Adjustment),
+    Outline(super::outline::Outline),
     Color { from: [u8; 4], to: [u8; 4] },
     Text { value: String, height: u32 },
     Layer { name: String, opacity: f32 },
@@ -157,13 +158,13 @@ impl Editor {
             || self.palette_prompt.is_some()
     }
     pub fn checked(&self, id: usize) -> bool {
-        let layer = &self.stack.layers[self.stack.active];
+        let layer = self.stack.layers.get(self.stack.active);
         match id {
             10 => self.play,
             11 => self.grid,
             12 => self.compare,
-            i if i == Visibility.index() => layer.visible,
-            i if i == Lock.index() => layer.locked,
+            i if i == Visibility.index() => layer.is_some_and(|l| l.visible),
+            i if i == Lock.index() => layer.is_some_and(|l| l.locked),
             i if i == MirrorX.index() => self.symmetry[0],
             i if i == MirrorY.index() => self.symmetry[1],
             i if i == SetSelectionMode(self.tools.mode).index() => self.selecting(),
@@ -182,6 +183,7 @@ impl Editor {
             InvertMask | Export | Brush => idle && selected,
             Single => self.tool < 2 && self.tips[self.tool] != Default::default(),
             PasteLayer => self.available(15),
+            Outline => self.can_outline(),
             DeleteLayer => idle && s.layers.len() > 1 && !s.layers[s.active].locked,
             LayerUp => idle && s.active + 1 < s.layers.len(),
             LayerDown => idle && s.active > 0,
@@ -288,6 +290,7 @@ impl Editor {
         let ink = self.ink;
         match command {
             History => self.edit_dialog = Some(Dialog::History),
+            Outline => self.edit_dialog = Some(Dialog::Outline(super::outline::Outline::new(ink))),
             BrightnessContrast | HueSaturation | ColorCurve => {
                 self.edit_dialog = Some(Dialog::Adjustment(Adjustment::new(command)));
             }
@@ -374,7 +377,7 @@ impl Editor {
                     height: 10,
                 })
             }
-            Mono | Negative | Lighter | Darker | Silhouette => self.filter_pixels(|mut px| {
+            Mono | Negative | Lighter | Darker => self.filter_pixels(|mut px| {
                 if px[3] == 0 {
                     return px;
                 }
@@ -386,7 +389,7 @@ impl Editor {
                         Negative => 255 - px[i],
                         Lighter => px[i].saturating_add(16),
                         Darker => px[i].saturating_sub(16),
-                        _ => ink[i],
+                        _ => unreachable!(),
                     };
                 }
                 px
@@ -474,6 +477,11 @@ impl Editor {
         let response=Modal::new("edit-command".into()).show(ctx,|ui|{
             ui.set_width(354.);
             match &mut dialog{
+                Dialog::Outline(effect) => {
+                    close = effect.show(ui, self, canvas);
+                    changed = effect.changed();
+                    return;
+                }
                 Dialog::Adjustment(adjustment) => {
                     close = adjustment.show(ui, self, canvas);
                     changed = adjustment.changed();
@@ -563,6 +571,8 @@ impl Editor {
         });
         if !close && !(!changed && !response.any_popup_open && response.should_close()) {
             self.edit_dialog = Some(dialog);
+        } else if !close && matches!(dialog, Dialog::Outline(_)) {
+            self.restore_outline_preview();
         }
     }
 }
