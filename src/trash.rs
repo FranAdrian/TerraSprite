@@ -150,70 +150,61 @@ impl Entry {
     }
 }
 
+impl Trash {
+    pub(super) fn confirming(&self) -> bool {
+        self.choice.is_some()
+    }
+    pub(super) fn cards(&mut self, ui: &mut Ui, size: Vec2, popup_open: bool) {
+        if self.entries.is_empty() {
+            ui.label(tr("La papelera está vacía."));
+        }
+        for (i, e) in self.entries.iter().enumerate() {
+            let restore = projects::card(
+                ui,
+                size,
+                &e.pack,
+                e.count,
+                &e.icon,
+                popup_open,
+                |ui, more, hovered| {
+                    let Some((id, hit)) = projects::dots(ui, &e.pack, more, hovered) else {
+                        return;
+                    };
+                    egui::popup::popup_below_widget(
+                        ui,
+                        id,
+                        &hit,
+                        egui::popup::PopupCloseBehavior::CloseOnClick,
+                        |ui| {
+                            ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
+                            ui.set_width(300.);
+                            ui.spacing_mut().item_spacing.y = pixel::UNIT;
+                            if ui.button(tr("Restaurar")).clicked() {
+                                self.choice = Some(Choice::Restore(i, name(&e.pack)));
+                            }
+                            ui.separator();
+                            let button =
+                                icons::button(ui, "ui/trash", tr("Eliminar definitivamente"));
+                            if pixel::command_button(ui, true, true, button).clicked() {
+                                self.choice = Some(Choice::Purge(i));
+                            }
+                        },
+                    );
+                },
+            );
+            if restore {
+                self.choice = Some(Choice::Restore(i, name(&e.pack)));
+            }
+        }
+    }
+}
 impl App {
     pub fn show_trash(&mut self, ctx: &Context) -> Result<()> {
         let Some(mut trash) = self.trash.take() else {
             return Ok(());
         };
-        let mut close = false;
         let mut apply = false;
         let mut cancel = false;
-        let modal = Modal::new("trash".into()).show(ctx, |ui| {
-            ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
-            ui.set_width(720.);
-            close = pixel::dialog_title(
-                ui,
-                format!("{}  ·  {}", tr("Papelera"), trash.entries.len()),
-            );
-            ui.separator();
-            if trash.entries.is_empty() {
-                ui.label(tr("La papelera está vacía."));
-            }
-            if trash.choice.is_none() {
-                let steps = pixel::zoom_steps(ui, ui.max_rect());
-                self.trash_zoom = (self.trash_zoom + steps).clamp(-3, 6);
-            }
-            let side = (56. * 1.2_f32.powi(self.trash_zoom)).round();
-            ScrollArea::vertical()
-                .max_height(ctx.screen_rect().height() * 0.58)
-                .show(ui, |ui| {
-                    for (i, e) in trash.entries.iter().enumerate() {
-                        ui.push_id(e.stamp, |ui| {
-                            ui.horizontal(|ui| {
-                                let size = e.icon.texture.size_vec2();
-                                ui.add(
-                                    egui::Image::new((
-                                        e.icon.texture.id(),
-                                        size * (side / size.max_elem()),
-                                    ))
-                                    .tint(e.icon.thumbnail_tint(ui.visuals().window_fill)),
-                                );
-                                ui.vertical(|ui| {
-                                    ui.set_width((ui.available_width() - 290.).clamp(150., 300.));
-                                    ui.strong(name(&e.pack));
-                                    ui.label(i18n::insert("{} texturas modificadas", e.count));
-                                });
-                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    let button = icons::button(ui, "ui/trash", tr("Eliminar…"));
-                                    if pixel::command_button(ui, true, true, button)
-                                        .on_hover_text(tr("Eliminar definitivamente"))
-                                        .clicked()
-                                    {
-                                        trash.choice = Some(Choice::Purge(i));
-                                    }
-                                    if ui.button(tr("Restaurar")).clicked() {
-                                        trash.choice = Some(Choice::Restore(i, name(&e.pack)));
-                                    }
-                                });
-                            });
-                        });
-                        ui.separator();
-                    }
-                });
-        });
-        if trash.choice.is_none() && (close || modal.should_close()) {
-            return Ok(());
-        }
         if let Some(choice) = &mut trash.choice {
             let modal=Modal::new("trash-choice".into()).show(ctx,|ui|{
             ui.visuals_mut().interact_cursor=Some(CursorIcon::PointingHand); ui.set_width(410.);
@@ -367,5 +358,75 @@ fn home_and_trash_zoom_independently() -> Result<()> {
     assert_eq!((app.project_zoom, app.trash_zoom), (1, -1));
     frame(&mut app, true, 1.);
     assert_eq!(app.trash_zoom, 0);
+    Ok(())
+}
+
+#[test]
+fn trash_uses_home_cards_and_active_underline() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = App::new(&ctx);
+    let temp = tempfile::tempdir()?;
+    app.root = temp.path().join("packs");
+    app.state = temp.path().join("data");
+    app.projects.clear();
+    let pack = app.state.join("Eliminados/123/TerraSprite-Prueba");
+    fs::create_dir_all(&pack)?;
+    fs::write(pack.join("pack.json"), "{}")?;
+    let frame = |app: &mut App, events| {
+        ctx.run(
+            RawInput {
+                events,
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1024., 720.))),
+                ..Default::default()
+            },
+            |ctx| app.view(ctx).unwrap(),
+        )
+    };
+    let find = |out: &FullOutput, name: &str| {
+        out.shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                Shape::Text(t) if t.galley.job.text == name => {
+                    Some(t.visual_bounding_rect().center())
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("Missing {name}"))
+    };
+    let click = |app: &mut App, pos| {
+        frame(app, vec![Event::PointerMoved(pos)]);
+        for pressed in [true, false] {
+            frame(
+                app,
+                vec![Event::PointerButton {
+                    pos,
+                    pressed,
+                    button: PointerButton::Primary,
+                    modifiers: Modifiers::NONE,
+                }],
+            );
+        }
+    };
+    frame(&mut app, vec![]);
+    let home = frame(&mut app, vec![]);
+    let projects = find(&home, "MIS PROYECTOS");
+    let trash = find(&home, "PAPELERA");
+    let underlined = |out: &FullOutput, pos: Pos2| {
+        out.shapes.iter().any(|s|matches!(&s.shape, Shape::LineSegment{points,..} if points[0].x<pos.x && points[1].x>pos.x && points[0].y>pos.y && points[0].y<pos.y+24.))
+    };
+    assert!(underlined(&home, projects));
+    click(&mut app, trash);
+    let deleted = frame(&mut app, vec![Event::PointerMoved(pos2(900., 600.))]);
+    assert!(underlined(&deleted, trash) && !underlined(&deleted, projects));
+    let card = find(&deleted, "Prueba");
+    click(&mut app, card);
+    assert!(matches!(
+        app.trash.as_ref().unwrap().choice,
+        Some(Choice::Restore(..))
+    ));
+    app.trash.as_mut().unwrap().choice = None;
+    frame(&mut app, vec![]);
+    click(&mut app, projects);
+    assert!(app.trash.is_none() && pack.exists());
     Ok(())
 }

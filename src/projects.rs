@@ -156,13 +156,81 @@ pub fn valid(title: &str) -> bool {
         && !title.chars().any(char::is_control)
 }
 
-pub fn menu(
+pub(super) fn card(
+    ui: &mut Ui,
+    size: Vec2,
+    path: &Path,
+    count: usize,
+    cover: &Cover,
+    popup_open: bool,
+    actions: impl FnOnce(&mut Ui, Rect, bool),
+) -> bool {
+    let width = size.x;
+    let accent = ui.visuals().hyperlink_color;
+    let (r, res) = ui.allocate_exact_size(size, Sense::click());
+    if res.hovered() {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    let p = ui.painter_at(r);
+    let image = Rect::from_min_size(r.min + Vec2::splat(4.), Vec2::splat(width - 8.));
+    let more = Rect::from_min_size(image.left_top() + vec2(8., 8.), Vec2::splat(36.));
+    let hovered = !popup_open && ui.rect_contains_pointer(r);
+    pixel::card(&p, r, hovered);
+    let tex = &cover.texture;
+    let fit = tex.size_vec2() * (image.width() / tex.size_vec2().max_elem());
+    p.rect_filled(image, 0., cover.background(ui.visuals()));
+    p.image(
+        tex.id(),
+        Rect::from_center_size(image.center(), fit),
+        Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
+        Color32::WHITE,
+    );
+    actions(ui, more, hovered);
+    let title = name(path);
+    let label = p.layout(
+        title.clone(),
+        FontId::proportional(pixel::TYPE),
+        ui.visuals().text_color(),
+        f32::INFINITY,
+    );
+    let line = Rect::from_min_size(image.left_bottom() + vec2(12., 8.), vec2(width - 32., 26.));
+    p.with_clip_rect(line.intersect(p.clip_rect())).galley(
+        line.min,
+        label,
+        ui.visuals().text_color(),
+    );
+    let mut count_label = if count == 1 {
+        tr("1 textura modificada").to_owned()
+    } else {
+        i18n::insert("{} texturas modificadas", count)
+    };
+    if p.layout_no_wrap(
+        count_label.clone(),
+        FontId::proportional(pixel::TYPE),
+        accent,
+    )
+    .size()
+    .x > width - 24.
+    {
+        count_label = format!("{} · {}", tr("Modificadas"), count);
+    }
+    p.with_clip_rect(r.shrink(4.).intersect(p.clip_rect()))
+        .text(
+            image.left_bottom() + vec2(12., 37.),
+            Align2::LEFT_TOP,
+            count_label,
+            FontId::proportional(pixel::TYPE),
+            ui.visuals().text_color(),
+        );
+
+    !popup_open && !ui.rect_contains_pointer(more) && res.on_hover_text(title).clicked()
+}
+pub(super) fn dots(
     ui: &mut Ui,
     path: &Path,
     rect: Rect,
     card_hovered: bool,
-    cover: &Cover,
-) -> Option<Operation> {
+) -> Option<(Id, Response)> {
     let id = ui.id().with(("actions", path));
     // Register the hit target even before the pointer enters the card so a
     // quick click on the dots cannot fall through to the explorer.
@@ -204,6 +272,16 @@ pub fn menu(
             dots,
         );
     }
+    Some((id, hit))
+}
+pub fn menu(
+    ui: &mut Ui,
+    path: &Path,
+    rect: Rect,
+    card_hovered: bool,
+    cover: &Cover,
+) -> Option<Operation> {
+    let (id, hit) = dots(ui, path, rect, card_hovered)?;
     let mut op = None;
     egui::popup::popup_below_widget(
         ui,

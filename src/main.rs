@@ -267,7 +267,7 @@ impl App {
                         .editor()
                         .is_some_and(|e| e.resizing() || e.has_command_dialog())
                     || self.exit.is_some()
-                    || self.trash.is_some()
+                    || self.trash.as_ref().is_some_and(trash::Trash::confirming)
                     || self.project_prompt.is_some()
                     || self.delete_texture.is_some()
                     || self.new
@@ -365,7 +365,7 @@ impl App {
             }
             if self.workshop {
                 if Modal::new("workshop".into()).show(ctx,|ui|{
-ui.set_width(400.);if pixel::dialog_title(ui,"Steam Workshop"){self.workshop=false;}
+ui.visuals_mut().interact_cursor=Some(CursorIcon::PointingHand); ui.set_width(400.);if pixel::dialog_title(ui,"Steam Workshop"){self.workshop=false;}
 ui.label(tr("Prueba el paquete en Terraria. Para compartirlo abre Workshop → Publicar paquetes de recursos, selecciona tu proyecto y revisa la visibilidad."));
 if ui.button(tr("Abrir carpeta del paquete")).clicked(){if let Err(e)=projects::open_folder(&lib.dir){self.msg=e.to_string()}}
 if ui.add_enabled(!lib.edited.is_empty(),Button::new(tr("Abrir Terraria en Steam"))).clicked(){if let Err(e)=Command::new("explorer.exe").arg("steam://rungameid/105600").spawn(){self.msg=e.to_string()}self.workshop=false}
@@ -385,7 +385,7 @@ if ui.add_enabled(!lib.edited.is_empty(),Button::new(tr("Abrir Terraria en Steam
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         let accent = ui.visuals().hyperlink_color;
-                        let title = |ui: &mut Ui, s: &str| {
+                        let title = |ui: &mut Ui, s: &str, active: bool| {
                             let text = ui.painter().layout_no_wrap(
                                 s.to_owned(),
                                 FontId::proportional(pixel::TYPE),
@@ -407,7 +407,7 @@ if ui.add_enabled(!lib.edited.is_empty(),Button::new(tr("Abrir Terraria en Steam
                             let pos = rect.min + vec2(0., if down { pixel::UNIT } else { 0. });
                             ui.painter()
                                 .galley_with_override_text_color(pos, text, color);
-                            if hit.hovered() || hit.has_focus() {
+                            if active || hit.hovered() {
                                 ui.painter().hline(
                                     rect.x_range(),
                                     rect.bottom() + pixel::UNIT,
@@ -419,7 +419,8 @@ if ui.add_enabled(!lib.edited.is_empty(),Button::new(tr("Abrir Terraria en Steam
                             });
                             hit.clicked()
                         };
-                        if title(ui, tr("MIS PROYECTOS")) {
+                        if title(ui, tr("MIS PROYECTOS"), self.trash.is_none()) {
+                            self.trash = None;
                             self.scan();
                         }
                         ui.add_space(6.);
@@ -427,7 +428,7 @@ if ui.add_enabled(!lib.edited.is_empty(),Button::new(tr("Abrir Terraria en Steam
                             ui.allocate_exact_size(vec2(pixel::UNIT, pixel::TYPE), Sense::hover());
                         ui.painter().rect_filled(divider, 0., accent);
                         ui.add_space(6.);
-                        if title(ui, tr("PAPELERA")) {
+                        if title(ui, tr("PAPELERA"), self.trash.is_some()) {
                             match trash::Trash::read(self, ctx) {
                                 Ok(trash) => self.trash = Some(trash),
                                 Err(e) => self.msg = e.to_string(),
@@ -435,127 +436,81 @@ if ui.add_enabled(!lib.edited.is_empty(),Button::new(tr("Abrir Terraria en Steam
                         }
                     });
                     ui.add_space(16.);
-                    if self.trash.is_none() {
-                        let steps = pixel::zoom_steps(ui, ui.available_rect_before_wrap());
-                        self.project_zoom = (self.project_zoom + steps).clamp(-3, 5);
+                    let deleted = self.trash.is_some();
+                    let zoom = if deleted {
+                        &mut self.trash_zoom
+                    } else {
+                        &mut self.project_zoom
+                    };
+                    if !self.trash.as_ref().is_some_and(trash::Trash::confirming) {
+                        *zoom = (*zoom + pixel::zoom_steps(ui, ui.available_rect_before_wrap()))
+                            .clamp(-3, 5);
                     }
-                    ScrollArea::vertical().id_salt("projects").show(ui, |ui| {
-                        ui.spacing_mut().item_spacing = vec2(16., 16.);
-                        let desired = 256. * 1.18_f32.powi(self.project_zoom);
-                        let cols = ((ui.available_width() + 16.) / (desired + 16.))
-                            .floor()
-                            .max(1.);
-                        let width = ((ui.available_width() + 16.) / cols - 16.)
-                            .min(desired * 1.15)
-                            .floor();
-                        let size = vec2(width, width + 66.);
-                        ui.horizontal_wrapped(|ui| {
-                            let (rect, hit) = ui.allocate_exact_size(size, Sense::click());
-                            if hit.hovered() {
-                                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                            }
-                            let painter = ui.painter_at(rect);
-                            pixel::card(&painter, rect, hit.hovered());
-                            let accent = ui.visuals().hyperlink_color;
-                            icons::draw(
-                                &painter,
-                                "ui/plus_circle",
-                                rect.center() - vec2(0., 18.),
-                                accent,
-                            );
-                            painter.text(
-                                rect.center() + vec2(0., 20.),
-                                Align2::CENTER_CENTER,
-                                tr("Nuevo"),
-                                FontId::proportional(pixel::TYPE),
-                                accent,
-                            );
-                            if !popup_open && hit.clicked() {
-                                self.new = true;
-                            }
-                            for (path, count) in &self.projects {
-                                let (r, res) = ui.allocate_exact_size(size, Sense::click());
-                                if res.hovered() {
+                    ScrollArea::vertical()
+                        .id_salt(("projects", deleted))
+                        .show(ui, |ui| {
+                            ui.spacing_mut().item_spacing = vec2(16., 16.);
+                            let desired = 256. * 1.18_f32.powi(*zoom);
+                            let cols = ((ui.available_width() + 16.) / (desired + 16.))
+                                .floor()
+                                .max(1.);
+                            let width = ((ui.available_width() + 16.) / cols - 16.)
+                                .min(desired * 1.15)
+                                .floor();
+                            let size = vec2(width, width + 66.);
+                            ui.horizontal_wrapped(|ui| {
+                                if let Some(bin) = &mut self.trash {
+                                    bin.cards(ui, size, popup_open);
+                                    return;
+                                }
+                                let (rect, hit) = ui.allocate_exact_size(size, Sense::click());
+                                if hit.hovered() {
                                     ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
                                 }
-                                let p = ui.painter_at(r);
-                                let image = Rect::from_min_size(
-                                    r.min + Vec2::splat(4.),
-                                    Vec2::splat(width - 8.),
+                                let painter = ui.painter_at(rect);
+                                pixel::card(&painter, rect, hit.hovered());
+                                let accent = ui.visuals().hyperlink_color;
+                                icons::draw(
+                                    &painter,
+                                    "ui/plus_circle",
+                                    rect.center() - vec2(0., 18.),
+                                    accent,
                                 );
-                                let more = Rect::from_min_size(
-                                    image.left_top() + vec2(8., 8.),
-                                    Vec2::splat(36.),
-                                );
-                                let hovered = !popup_open && ui.rect_contains_pointer(r);
-                                pixel::card(&p, r, hovered);
-                                let cover = self
-                                    .covers
-                                    .entry(path.clone())
-                                    .or_insert_with(|| projects::Cover::load(ctx, path));
-                                let tex = &cover.texture;
-                                let fit =
-                                    tex.size_vec2() * (image.width() / tex.size_vec2().max_elem());
-                                p.rect_filled(image, 0., cover.background(ui.visuals()));
-                                p.image(
-                                    tex.id(),
-                                    Rect::from_center_size(image.center(), fit),
-                                    Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
-                                    Color32::WHITE,
-                                );
-                                if let Some(op) = projects::menu(ui, path, more, hovered, cover) {
-                                    project_action = Some((path.clone(), op));
-                                }
-                                let title = name(path);
-                                let label = p.layout(
-                                    title.clone(),
-                                    FontId::proportional(pixel::TYPE),
-                                    ui.visuals().text_color(),
-                                    f32::INFINITY,
-                                );
-                                let line = Rect::from_min_size(
-                                    image.left_bottom() + vec2(12., 8.),
-                                    vec2(width - 32., 26.),
-                                );
-                                p.with_clip_rect(line.intersect(p.clip_rect())).galley(
-                                    line.min,
-                                    label,
-                                    ui.visuals().text_color(),
-                                );
-                                let mut count_label = if *count == 1 {
-                                    tr("1 textura modificada").to_owned()
-                                } else {
-                                    i18n::insert("{} texturas modificadas", count)
-                                };
-                                if p.layout_no_wrap(
-                                    count_label.clone(),
+                                painter.text(
+                                    rect.center() + vec2(0., 20.),
+                                    Align2::CENTER_CENTER,
+                                    tr("Nuevo"),
                                     FontId::proportional(pixel::TYPE),
                                     accent,
-                                )
-                                .size()
-                                .x > width - 24.
-                                {
-                                    count_label = format!("{} · {}", tr("Modificadas"), count);
+                                );
+                                if !popup_open && hit.clicked() {
+                                    self.new = true;
                                 }
-                                p.with_clip_rect(r.shrink(4.).intersect(p.clip_rect()))
-                                    .text(
-                                        image.left_bottom() + vec2(12., 37.),
-                                        Align2::LEFT_TOP,
-                                        count_label,
-                                        FontId::proportional(pixel::TYPE),
-                                        ui.visuals().text_color(),
-                                    );
-                                if popup_open {
-                                    continue;
+                                for (path, count) in &self.projects {
+                                    let cover = self
+                                        .covers
+                                        .entry(path.clone())
+                                        .or_insert_with(|| projects::Cover::load(ctx, path));
+                                    if projects::card(
+                                        ui,
+                                        size,
+                                        path,
+                                        *count,
+                                        cover,
+                                        popup_open,
+                                        |ui, more, hovered| {
+                                            if let Some(op) =
+                                                projects::menu(ui, path, more, hovered, cover)
+                                            {
+                                                project_action = Some((path.clone(), op));
+                                            }
+                                        },
+                                    ) {
+                                        open = Some(path.clone());
+                                    }
                                 }
-                                if !ui.rect_contains_pointer(more)
-                                    && res.on_hover_text(title).clicked()
-                                {
-                                    open = Some(path.clone());
-                                }
-                            }
+                            });
                         });
-                    });
                 });
         }
         if let Some((path, op)) = project_action {

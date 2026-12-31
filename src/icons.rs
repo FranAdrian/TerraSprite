@@ -588,15 +588,6 @@ pub fn image(ui: &Ui, name: &str, color: Color32) -> egui::Image<'static> {
 pub fn button(ui: &Ui, name: &str, text: &str) -> Button<'static> {
     Button::image_and_text(image(ui, name, ui.visuals().text_color()), text.to_owned())
 }
-pub fn primary(ui: &mut Ui, name: &str, text: &str) -> bool {
-    let fg = ui.visuals().extreme_bg_color;
-    ui.add(
-        Button::image_and_text(image(ui, name, fg), RichText::new(text).color(fg))
-            .fill(ui.visuals().hyperlink_color)
-            .min_size(vec2(110., 32.)),
-    )
-    .clicked()
-}
 pub fn gallery(ctx: &Context) -> Option<Option<String>> {
     let mut result = None;
     if Modal::new("icon-gallery".into())

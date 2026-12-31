@@ -359,6 +359,9 @@ impl Entry {
             search,
         }
     }
+    pub(super) fn game_name(&self) -> Option<&str> {
+        (!self.internal.is_empty()).then_some(self.title.as_str())
+    }
     pub(super) fn number(&self) -> String {
         self.id.map_or_else(String::new, |id| {
             if self.internal.is_empty() {
@@ -387,25 +390,59 @@ impl Entry {
 pub(super) enum Filter {
     #[default]
     All,
-    Favorites,
     Group(&'static str),
     Sub(&'static str, String),
-    Range(&'static str, String, u32),
 }
 #[derive(Default)]
 pub(super) struct Index {
     pub(super) entries: Vec<Entry>,
-    ranges: HashMap<(&'static str, String), BTreeMap<u32, usize>>,
     groups: BTreeMap<&'static str, BTreeMap<String, usize>>,
     pub(super) filter: Filter,
     pub(super) files: bool,
-    hidden: bool,
     names: Names,
     lang: usize,
     loading: Option<mpsc::Receiver<Names>>,
     started: bool,
     refresh: bool,
 }
+fn branch(
+    ui: &mut Ui,
+    state: &mut egui::collapsing_header::CollapsingState,
+    label: impl FnOnce(&mut Ui),
+) -> Response {
+    ui.horizontal(|ui| {
+        let width = (ui.available_width() - 24. - ui.spacing().item_spacing.x).max(1.);
+        ui.allocate_ui_with_layout(
+            vec2(width, 24.),
+            Layout::left_to_right(Align::Center),
+            label,
+        );
+        let (r, hit) = ui.allocate_exact_size(Vec2::splat(24.), Sense::click());
+        if hit.clicked() {
+            state.toggle(ui);
+        }
+        let color = if hit.hovered() {
+            ui.visuals().hyperlink_color
+        } else {
+            ui.visuals().text_color()
+        };
+        hit.on_hover_cursor(CursorIcon::PointingHand);
+        let mut mesh = Mesh::default();
+        for i in 0..4 {
+            let d = (i as f32 - 1.5) * pixel::UNIT;
+            let w = (7 - 2 * i) as f32 * pixel::UNIT;
+            let (offset, size) = if state.is_open() {
+                (vec2(0., d), vec2(w, pixel::UNIT))
+            } else {
+                (vec2(d, 0.), vec2(pixel::UNIT, w))
+            };
+            mesh.add_colored_rect(Rect::from_center_size(r.center() + offset, size), color);
+        }
+        ui.painter().add(Shape::mesh(mesh));
+    })
+    .response
+}
+
 impl Index {
     pub(super) fn has_names(&self) -> bool {
         !self.names.ids.is_empty()
@@ -414,26 +451,16 @@ impl Index {
         *self = Self {
             refresh: true,
             files: self.files,
-            hidden: self.hidden,
             ..Default::default()
         };
     }
     pub(super) fn rebuild(&mut self, keys: &[PathBuf]) {
         self.lang = i18n::game_language();
         self.groups.clear();
-        self.ranges.clear();
         self.entries = keys
             .iter()
             .map(|k| {
                 let e = Entry::new(k, &self.names, self.lang);
-                if let Some(id) = e.id {
-                    *self
-                        .ranges
-                        .entry((e.group, e.sub.clone()))
-                        .or_default()
-                        .entry(id / 100)
-                        .or_default() += 1;
-                }
                 *self
                     .groups
                     .entry(e.group)
@@ -443,7 +470,7 @@ impl Index {
                 e
             })
             .collect();
-        if let Filter::Sub(group, sub) | Filter::Range(group, sub, _) = &self.filter {
+        if let Filter::Sub(group, sub) = &self.filter {
             if !self
                 .groups
                 .get(group)
@@ -453,16 +480,12 @@ impl Index {
             }
         }
     }
-    pub(super) fn matches(&self, i: usize, text: &str, fav: bool) -> bool {
+    pub(super) fn matches(&self, i: usize, text: &str) -> bool {
         let e = &self.entries[i];
         let ok = match &self.filter {
             Filter::All => true,
-            Filter::Favorites => fav,
             Filter::Group(g) => *g == e.group,
             Filter::Sub(g, s) => *g == e.group && *s == e.sub,
-            Filter::Range(g, s, r) => {
-                *g == e.group && *s == e.sub && e.id.is_some_and(|id| id / 100 == *r)
-            }
         };
         ok && (text.is_empty()
             || if let Ok(id) = text.parse::<u32>() {
@@ -509,14 +532,14 @@ impl Index {
         }
         dirty
     }
-    fn sidebar(&mut self, ui: &mut Ui, favorites: usize, only: &mut bool) {
+    fn sidebar(&mut self, ui: &mut Ui, only: &mut bool) {
         ui.set_width(226.);
         ui.spacing_mut().scroll.floating = false;
         let mut label = |ui: &mut Ui, current: &mut Filter, value: Filter, name: &str, n: usize| {
             let hit = ui
                 .add(SelectableLabel::new(
                     *current == value && (!*only || value != Filter::All),
-                    format!("{}  {n}", tr(name)),
+                    format!("{} ({n})", tr(name)),
                 ))
                 .on_hover_cursor(CursorIcon::PointingHand);
             if hit.clicked() {
@@ -535,15 +558,13 @@ impl Index {
                     "Todas",
                     self.entries.len(),
                 );
-                label(
-                    ui,
-                    &mut self.filter,
-                    Filter::Favorites,
-                    "Favoritos",
-                    favorites,
-                );
                 ui.separator();
                 for (&group, children) in &self.groups {
+                    let total = children.values().sum();
+                    if children.len() <= 1 {
+                        label(ui, &mut self.filter, Filter::Group(group), group, total);
+                        continue;
+                    }
                     let id = ui.make_persistent_id(("atlas", group));
                     let mut state =
                         egui::collapsing_header::CollapsingState::load_with_default_open(
@@ -551,59 +572,13 @@ impl Index {
                             id,
                             false,
                         );
-                    let head = ui.horizontal(|ui| {
-                        if ui
-                            .small_button(if state.is_open() { "-" } else { "+" })
-                            .clicked()
-                        {
-                            state.toggle(ui);
-                        }
-                        label(
-                            ui,
-                            &mut self.filter,
-                            Filter::Group(group),
-                            group,
-                            children.values().sum(),
-                        );
+                    let head = branch(ui, &mut state, |ui| {
+                        label(ui, &mut self.filter, Filter::Group(group), group, total)
                     });
-                    state.show_body_indented(&head.response, ui, |ui| {
+                    state.show_body_indented(&head, ui, |ui| {
                         for (sub, n) in children {
                             let value = Filter::Sub(group, sub.clone());
-                            let Some(ranges) = self
-                                .ranges
-                                .get(&(group, sub.clone()))
-                                .filter(|r| r.len() > 1 && *n > 100)
-                            else {
-                                label(ui, &mut self.filter, value, sub, *n);
-                                continue;
-                            };
-                            let id = ui.make_persistent_id(("atlas-sub", group, sub));
-                            let mut child =
-                                egui::collapsing_header::CollapsingState::load_with_default_open(
-                                    ui.ctx(),
-                                    id,
-                                    false,
-                                );
-                            let row = ui.horizontal(|ui| {
-                                if ui
-                                    .small_button(if child.is_open() { "-" } else { "+" })
-                                    .clicked()
-                                {
-                                    child.toggle(ui);
-                                }
-                                label(ui, &mut self.filter, value, sub, *n);
-                            });
-                            child.show_body_indented(&row.response, ui, |ui| {
-                                for (&r, &count) in ranges {
-                                    label(
-                                        ui,
-                                        &mut self.filter,
-                                        Filter::Range(group, sub.clone(), r),
-                                        &format!("{}-{}", r * 100, (r * 100).saturating_add(99)),
-                                        count,
-                                    );
-                                }
-                            });
+                            label(ui, &mut self.filter, value, sub, *n);
                         }
                     });
                 }
@@ -619,22 +594,8 @@ impl Library {
         {
             self.filter = None;
         }
-        let old = (self.index.filter.clone(), self.index.files);
+        let old = self.index.filter.clone();
         ui.horizontal(|ui| {
-            let on = !self.index.hidden;
-            if ui
-                .selectable_label(on, tr("Grupos"))
-                .on_hover_cursor(CursorIcon::PointingHand)
-                .clicked()
-            {
-                self.index.hidden = on;
-            }
-            ui.separator();
-            ui.selectable_value(&mut self.index.files, false, tr("Nombre del juego"))
-                .on_hover_cursor(CursorIcon::PointingHand);
-            ui.selectable_value(&mut self.index.files, true, tr("Archivo"))
-                .on_hover_cursor(CursorIcon::PointingHand);
-            ui.separator();
             if self.index.loading.is_some() {
                 ui.spinner();
             } else if !self.index.names.version.is_empty() {
@@ -649,9 +610,7 @@ impl Library {
                         match &self.index.filter {
                             Filter::Group(g) => tr(g).to_owned(),
                             Filter::Sub(_, s) => tr(s).to_owned(),
-                            Filter::Range(_, s, r) =>
-                                format!("{} {}-{}", tr(s), r * 100, (r * 100).saturating_add(99)),
-                            _ => tr("Favoritos").to_owned(),
+                            Filter::All => unreachable!(),
                         }
                     ))
                     .clicked()
@@ -661,12 +620,10 @@ impl Library {
         });
         ui.add_space(6.);
         ui.horizontal_top(|ui| {
-            if !self.index.hidden {
-                ui.vertical(|ui| self.index.sidebar(ui, self.favorites.len(), &mut self.only));
-                ui.separator();
-            }
+            ui.vertical(|ui| self.index.sidebar(ui, &mut self.only));
+            ui.separator();
 
-            if old != (self.index.filter.clone(), self.index.files) {
+            if old != self.index.filter {
                 self.filter = None;
             }
             ui.vertical(|ui| {
@@ -701,18 +658,71 @@ mod tests {
             "pico de hierro",
             "Item_1.xnb",
         ] {
-            assert!(ix.matches(0, &fold(query), false));
+            assert!(ix.matches(0, &fold(query)));
         }
-        assert!(!ix.matches(2, "1", false));
+        assert!(!ix.matches(2, "1"));
         ix.filter = Filter::Sub("Objetos", "Herramientas".into());
-        assert!(!ix.matches(1, "1", false));
-        assert!(ix.matches(0, "1", false));
-        ix.filter = Filter::Favorites;
-        assert!(!ix.matches(0, "", false));
-        assert!(ix.matches(0, "", true));
+        assert!(!ix.matches(1, "1"));
+        assert!(ix.matches(0, "1"));
     }
     #[test]
-    fn expandable_groups_and_ranges() {
+    fn copies_game_metadata_as_plain_text() {
+        let ctx = Context::default();
+        let key = Path::new("Folder/Item_1.xnb");
+        let mut db = Names::default();
+        db.ids.insert("Item_1".into(), "IronPickaxe".into());
+        db.labels.entry("ItemName.IronPickaxe".into()).or_default()[1] = "Pico de hierro".into();
+        let entry = Entry::new(key, &db, 1);
+        let frame = |events| {
+            ctx.run(
+                RawInput {
+                    events,
+                    ..Default::default()
+                },
+                |ctx| {
+                    CentralPanel::default().show(ctx, |ui| {
+                        textures::menu(ui, false, false, false, key, &entry);
+                    });
+                },
+            )
+        };
+        for (name, expected) in [
+            ("Copiar ID", "1"),
+            ("Copiar nombre del juego", "Pico de hierro"),
+            ("Copiar nombre del archivo", "Item_1.xnb"),
+        ] {
+            let out = frame(vec![]);
+            let pos = out
+                .shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    Shape::Text(t) if t.galley.job.text == name => {
+                        Some(t.visual_bounding_rect().center())
+                    }
+                    _ => None,
+                })
+                .unwrap();
+            frame(vec![Event::PointerMoved(pos)]);
+            let click = |pressed| {
+                frame(vec![Event::PointerButton {
+                    pos,
+                    pressed,
+                    button: PointerButton::Primary,
+                    modifiers: Modifiers::NONE,
+                }])
+            };
+            click(true);
+            let out = click(false);
+            assert!(out
+                .platform_output
+                .commands
+                .iter()
+                .any(|c| matches!(c,egui::OutputCommand::CopyText(t) if t==expected)));
+        }
+    }
+
+    #[test]
+    fn expandable_groups_have_named_children() {
         let ctx = Context::default();
         ctx.style_mut(|s| s.animation_time = 0.);
         let mut ix = Index::default();
@@ -730,17 +740,22 @@ mod tests {
                     ..Default::default()
                 },
                 |ctx| {
-                    CentralPanel::default().show(ctx, |ui| ix.sidebar(ui, 0, &mut only));
+                    CentralPanel::default().show(ctx, |ui| ix.sidebar(ui, &mut only));
                 },
             )
         };
-        for name in ["+", "+", "100-199  100"] {
+        for name in ["triangle", "Herramientas (1)"] {
             frame(&mut ix, vec![]);
             let out = frame(&mut ix, vec![]);
             let pos = out
                 .shapes
                 .iter()
                 .find_map(|s| match &s.shape {
+                    Shape::Mesh(m)
+                        if name == "triangle" && m.calc_bounds().size() == vec2(8., 14.) =>
+                    {
+                        Some(m.calc_bounds().center())
+                    }
                     Shape::Text(t) if t.galley.job.text == name => {
                         Some(t.visual_bounding_rect().center())
                     }
@@ -761,8 +776,8 @@ mod tests {
             }
         }
         assert!(!only);
-        assert!(ix.matches(119, "", false));
-        assert!(!ix.matches(199, "", false));
+        assert!(ix.matches(0, ""));
+        assert!(!ix.matches(199, ""));
     }
 
     #[test]

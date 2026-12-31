@@ -497,6 +497,7 @@ impl App {
                                 [(project_width + 58.).clamp(84., 166.), 32.],
                                 icons::button(ui, "ui/folder_open", &project).truncate(),
                             )
+                            .on_hover_cursor(CursorIcon::PointingHand)
                             .on_hover_text(hint)
                             .clicked()
                         {
@@ -532,11 +533,9 @@ impl App {
                         } else {
                             if self.page == Page::Home {
                                 folder = icon(ui, "ui/folder_open", tr("Abrir carpeta"));
-                                if icons::primary(ui, "ui/plus", tr("Nuevo proyecto")) {
-                                    self.new = true;
-                                }
                             } else if ui
                                 .add(icons::button(ui, "ui/cloud_arrow_up", "Steam Workshop"))
+                                .on_hover_cursor(CursorIcon::PointingHand)
                                 .clicked()
                             {
                                 self.workshop = true;
@@ -601,6 +600,7 @@ impl App {
 
     pub(super) fn navigate(&mut self, ctx: &Context, page: Page) {
         self.tab_bar.dragging = None;
+        self.trash = None;
         self.page = page;
         match self.page {
             Page::Home => self.scan(),
@@ -1139,7 +1139,7 @@ mod tests {
             .shapes
             .iter()
             .any(|s| matches!(&s.shape,Shape::Text(t) if t.galley.job.text=="Ver en Atlas")));
-        item(&mut app, "Modificadas  1");
+        item(&mut app, "Modificadas (1)");
         right(&mut app);
         item(&mut app, "Añadir a favoritos");
         app.navigate(&ctx, Page::Home);
@@ -1182,8 +1182,35 @@ mod tests {
         assert!(app.libraries[&dir].edited.is_empty());
         assert!(!png.exists() && !layers.exists() && !view.exists());
         assert_eq!(fs::read(app.source.join(&key))?, b"original");
-        assert_eq!(fs::read(app.data_for(&dir).join("favorites.json"))?, b"[]");
-        find(&mut app, &ctx, "Ver todas las texturas");
+        let favorites = app.data_for(&dir).join("favorites.json");
+        assert_eq!(
+            serde_json::from_slice::<Vec<PathBuf>>(&fs::read(&favorites)?)?,
+            vec![key.clone()]
+        );
+        assert!(app.libraries[&dir].only);
+        find(&mut app, &ctx, "Modificadas (1)");
+        find(&mut app, &ctx, "Original");
+        app.libraries.get_mut(&dir).unwrap().query = "121".into();
+        right(&mut app);
+        item(&mut app, "Quitar de favoritos");
+        assert_eq!(fs::read(&favorites)?, b"[]");
+        item(&mut app, "Ver todas las texturas");
+        app.libraries.get_mut(&dir).unwrap().query = "121".into();
+        right(&mut app);
+        item(&mut app, "Añadir a favoritos");
+        let clear = find(&mut app, &ctx, "×").center();
+        let hover = frame(&mut app, &ctx, vec![Event::PointerMoved(clear)]);
+        assert_eq!(hover.platform_output.cursor_icon, CursorIcon::PointingHand);
+        assert!(hover.shapes.iter().any(|s|matches!(&s.shape,
+            Shape::Mesh(m) if m.vertices.len()==40 && m.calc_bounds().size()==Vec2::splat(20.) && m.calc_bounds().contains(clear)
+        )));
+        click(&mut app, &ctx, clear);
+        assert!(app.libraries[&dir].query.is_empty());
+        assert_eq!(
+            serde_json::from_slice::<Vec<PathBuf>>(&fs::read(&favorites)?)?,
+            vec![key.clone()]
+        );
+        assert!(!png.exists());
         drop(app);
         fs::remove_dir_all(root)?;
         Ok(())
@@ -1203,6 +1230,15 @@ mod tests {
         }
         app.open_project(&ctx, project.clone());
         assert!(app.libraries[&project].only);
+        for button in ["pack", "Steam Workshop"] {
+            let at = find(&mut app, &ctx, button).center();
+            assert_eq!(
+                frame(&mut app, &ctx, vec![Event::PointerMoved(at)])
+                    .platform_output
+                    .cursor_icon,
+                CursorIcon::PointingHand
+            );
+        }
         let all = find(&mut app, &ctx, "Ver todas las texturas");
         click(&mut app, &ctx, all.center());
         assert!(!app.libraries[&project].only);

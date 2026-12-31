@@ -486,3 +486,7 @@ Bloques|Tiles|方块|ब्लॉक|الكتل|Blocs|ব্লক|Blocos
 Paredes|Walls|墙壁|दीवारें|الجدران|Murs|দেয়াল|Paredes
 Fondos|Backgrounds|背景|पृष्ठभूमि|الخلفيات|Arrière-plans|পটভূমি|Fundos
 Personaje|Character|角色|पात्र|الشخصية|Personnage|চরিত্র|Personagem
+Copiar ID|Copy ID|复制编号|आईडी कॉपी करें|نسخ الرقم|Copier ID|আইডি কপি করুন|Copiar ID
+Copiar nombre del juego|Copy in-game name|复制游戏名称|खेल का नाम कॉपी करें|نسخ اسم اللعبة|Copier le nom en jeu|খেলার নাম কপি করুন|Copiar nome no jogo
+Copiar nombre del archivo|Copy file name|复制文件名|फ़ाइल का नाम कॉपी करें|نسخ اسم الملف|Copier le nom du fichier|ফাইলের নাম কপি করুন|Copiar nome do arquivo
+Nombre de archivo|File name|文件名|फ़ाइल का नाम|اسم الملف|Nom du fichier|ফাইলের নাম|Nome do arquivo

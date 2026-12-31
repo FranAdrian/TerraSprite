@@ -54,35 +54,70 @@ pub(super) fn highlight(p: &Painter, rect: Rect, accent: Color32) {
     );
 }
 
-pub(super) fn menu(ui: &mut Ui, favorite: bool) -> Option<TextureAction> {
+pub(super) fn menu(
+    ui: &mut Ui,
+    favorite: bool,
+    modified_view: bool,
+    edited: bool,
+    key: &Path,
+    entry: &atlas::Entry,
+) -> Option<TextureAction> {
     use TextureAction::*;
-    ui.set_width(228.);
+    ui.set_width(332.);
     ui.spacing_mut().item_spacing.y = pixel::UNIT;
     let mut chosen = None;
-    for (action, label) in [
-        (Atlas, tr("Ver en Atlas")),
+    let number = entry.id.map(|n| n.to_string());
+    let filename = key.file_name().unwrap_or_default().to_string_lossy();
+    let name = entry.game_name();
+    let mut copying = false;
+    for (action, label, copy) in [
+        (Some(Atlas), tr("Ver en Atlas"), None),
         (
-            Favorite,
+            Some(Favorite),
             if favorite {
                 tr("Quitar de favoritos")
             } else {
                 tr("Añadir a favoritos")
             },
+            None,
         ),
-        (Delete, tr("Eliminar")),
+        (None, tr("Copiar ID"), number.as_deref()),
+        (None, tr("Copiar nombre del juego"), name),
+        (
+            None,
+            tr("Copiar nombre del archivo"),
+            Some(filename.as_ref()),
+        ),
+        (Some(Delete), tr("Eliminar"), None),
     ] {
-        if action == Delete {
+        if (!modified_view && action == Some(Atlas))
+            || (action == Some(Delete) && !(modified_view && edited))
+        {
+            continue;
+        }
+        if action == Some(Delete) || (action.is_none() && !copying) {
             ui.separator();
         }
-        let (row, hit) = ui.allocate_exact_size(vec2(ui.available_width(), 30.), Sense::click());
-        if hit.hovered() {
+        copying = action.is_none();
+        let enabled = action.is_some() || copy.is_some();
+        let (row, hit) = ui.allocate_exact_size(
+            vec2(ui.available_width(), 30.),
+            if enabled {
+                Sense::click()
+            } else {
+                Sense::hover()
+            },
+        );
+        if enabled && hit.hovered() {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
-        hit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), label));
+        hit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, enabled, label));
         let p = ui.painter_at(row);
         let mut fg = ui.visuals().text_color();
-        if hit.hovered() || hit.is_pointer_button_down_on() || hit.has_focus() {
-            let bg = if action == Delete {
+        if !enabled {
+            fg = ui.visuals().weak_text_color();
+        } else if hit.hovered() || hit.is_pointer_button_down_on() || hit.has_focus() {
+            let bg = if action == Some(Delete) {
                 fg = Color32::WHITE;
                 projects::DELETE_HOVER
             } else {
@@ -92,10 +127,11 @@ pub(super) fn menu(ui: &mut Ui, favorite: bool) -> Option<TextureAction> {
         }
         let center = row.left_center() + vec2(18., 0.);
         match action {
-            Favorite => star(&p, center),
-            Atlas => icons::draw_in(&p, "ui/view_grid", center, row, fg),
-            Delete => icons::draw_in(&p, "ui/trash", center, row, fg),
-            Open => unreachable!(),
+            Some(Favorite) => star(&p, center),
+            Some(Atlas) => icons::draw_in(&p, "ui/view_grid", center, row, fg),
+            Some(Delete) => icons::draw_in(&p, "ui/trash", center, row, fg),
+            Some(Open) => unreachable!(),
+            None => icons::draw_in(&p, "ui/copy", center, row, fg),
         }
         p.text(
             row.left_center() + vec2(36., 0.),
@@ -105,7 +141,11 @@ pub(super) fn menu(ui: &mut Ui, favorite: bool) -> Option<TextureAction> {
             fg,
         );
         if hit.clicked() {
-            chosen = Some(action);
+            if let Some(text) = copy {
+                ui.ctx().copy_text(text.to_owned());
+                ui.close_menu();
+            }
+            chosen = action;
         }
     }
     chosen
@@ -122,8 +162,8 @@ impl Library {
 
     fn toggle_favorite(&mut self, key: &Path) -> Result<()> {
         ensure!(
-            self.edited.contains_key(key),
-            tr("Esta textura no está modificada.")
+            self.all.iter().any(|p| p == key),
+            tr("No se encontraron las texturas de Terraria")
         );
         let mut next = self.favorites.clone();
         if !next.remove(key) {
@@ -174,9 +214,7 @@ impl Library {
                 }
             }
         }
-        if self.favorites.remove(key) {
-            self.write_favorites(&self.favorites)?;
-        }
+
         result
     }
 }
@@ -319,10 +357,22 @@ fn recency_and_favorites_are_local_to_each_pack() -> Result<()> {
     assert!(lib.delete_png(Path::new("../other.xnb")).is_err());
     lib.delete_png(&keys[3])?;
     lib.remove_local_data(&keys[3])?;
-    assert!(order(&mut lib).is_empty());
+    assert_eq!(order(&mut lib), [3]);
     assert_eq!(fs::read(source.join(&keys[3]))?, b"original");
     assert_eq!(fs::read(load(&other).png(&keys[3]))?, b"modified");
+    let mut reopened = load(&pack);
+    assert!(reopened.favorites.contains(&keys[3]));
+    reopened.toggle_favorite(&keys[3])?;
     assert!(load(&pack).favorites.is_empty());
+    reopened.toggle_favorite(&keys[3])?;
+    let mut original = load(&pack);
+    assert!(original.only);
+    assert_eq!(order(&mut original), [3, 1, 2, 0]);
+    assert_eq!(original.modified_count(), 4);
+    original.toggle_favorite(&keys[3])?;
+    assert_eq!(order(&mut original), [1, 2, 0]);
+    assert_eq!(original.modified_count(), 3);
+    assert!(!original.png(&keys[3]).exists());
     drop(lib);
     fs::remove_dir_all(root)?;
     Ok(())
