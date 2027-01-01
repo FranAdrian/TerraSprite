@@ -77,6 +77,7 @@ pub(super) enum Op {
 #[derive(Clone)]
 pub(in crate::editor) struct Floating {
     image: std::sync::Arc<RgbaImage>,
+    selection: Option<std::sync::Arc<Mask>>,
     area: Bounds,
     center: Vec2,
     u: Vec2,
@@ -103,6 +104,7 @@ impl Floating {
         let size = vec2((w * step as i32) as f32, (h * step as i32) as f32);
         Self {
             image,
+            selection: None,
             area: Bounds { x, y, w, h },
             center: size * 0.5,
             u: vec2(size.x, 0.),
@@ -158,7 +160,11 @@ impl Floating {
                 let Some(px) = self.image.get_pixel_checked(sx, sy) else {
                     continue;
                 };
-                if px[3] == 0 {
+                if let Some(selected) = &self.selection {
+                    if !selected.contains(&((sx / step) as i32, (sy / step) as i32)) {
+                        continue;
+                    }
+                } else if px[3] == 0 {
                     continue;
                 }
                 let i = (((c.y + y as u32) * stack.w + c.x + x as u32) * 4) as usize;
@@ -298,6 +304,75 @@ impl Editor {
         };
         self.apply_transform(op);
     }
+    pub(super) fn nudge_selection(&mut self, (dx, dy): Pt) {
+        let mut area = self
+            .tools
+            .paste
+            .as_ref()
+            .map_or_else(|| bounds(&self.tools.mask), |p| p.area);
+        area.x += dx;
+        area.y += dy;
+        let c = self.cell(self.frame);
+        let (w, h) = self.dims(c);
+        if area.x > w || area.y > h || area.x + area.w < 0 || area.y + area.h < 0 {
+            return;
+        }
+        // Keep the uncut source when the selection crosses the frame boundary.
+        // Both the visible part and its background can then be restored on return.
+        if self.tools.paste.is_some()
+            || area.x < 0
+            || area.y < 0
+            || area.x + area.w > w
+            || area.y + area.h > h
+        {
+            let mut paste = if let Some(paste) = &self.tools.paste {
+                paste.clone()
+            } else {
+                let (image, origin) = self.selection_image(false);
+                let mut floating = Floating::new(image.into(), c, self.step, Some(origin));
+                let a = floating.area;
+                floating.selection = Some(
+                    self.tools
+                        .mask
+                        .iter()
+                        .map(|&(x, y)| (x - a.x, y - a.y))
+                        .collect::<Mask>()
+                        .into(),
+                );
+                floating
+            };
+            paste.area = area;
+            let base = self.tools.under.clone().unwrap_or_else(|| {
+                let mut base = self.stack.clone();
+                for &(x, y) in self.tools.mask.iter() {
+                    base.paint_cell(
+                        c,
+                        x as u32 * self.step,
+                        y as u32 * self.step,
+                        self.step,
+                        [0; 4],
+                        false,
+                    );
+                }
+                base
+            });
+            let mut result = base.clone();
+            let mask = paste.draw(&mut result, c, self.step);
+            self.record(self.stack.clone());
+            self.stack = result;
+            self.refresh();
+            self.tools.under = Some(base);
+            self.tools.paste = Some(paste);
+            self.tools.mask = mask.into();
+            self.tools.grid = self.step;
+            self.tools.active = self.stack.active;
+            return;
+        }
+        let tool = self.tool;
+        self.apply_transform(Op::Place(area));
+        self.tool = tool;
+    }
+
     fn apply_transform(&mut self, op: Op) {
         let c = self.cell(self.frame);
         // A whole-frame flip is one edit, including its implicit selection.

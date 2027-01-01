@@ -168,7 +168,6 @@ impl Menu<'_> {
             ""
         };
         let shortcut = match (id, app.prefs.menu_key(id, app.active().is_some())) {
-            (14, "C") => "Ctrl+C",
             (15, "V") => "Ctrl+V",
             (_, key) => key,
         };

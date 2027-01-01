@@ -570,12 +570,6 @@ impl Editor {
         if *ink != before {
             self.pick_started = None;
         }
-        ui.horizontal_wrapped(|ui| {
-            if ui.button(tr("Intercambiar")).clicked() {
-                std::mem::swap(&mut self.ink, &mut self.secondary);
-                self.pick_started = None;
-            }
-        });
         changed
     }
 }

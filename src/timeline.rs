@@ -1,6 +1,45 @@
 use super::*;
 use crate::model::Cell;
+pub(super) const DEFAULT_FPS: u32 = 8;
 impl Editor {
+    fn can_transfer(&self, index: u32) -> bool {
+        !self.compare
+            && !self.play
+            && index + 1 < self.layout.2
+            && self.stack.layers.iter().any(|l| l.visible && !l.locked)
+    }
+    fn transfer_frame(&mut self, index: u32) {
+        if !self.can_transfer(index) {
+            return;
+        }
+        let from = self.cell(index);
+        let to = self.cell(index + 1);
+        let stride = self.stack.w;
+        let before = self.stack.clone();
+        for layer in &mut self.stack.layers {
+            if layer.locked || !layer.visible {
+                continue;
+            }
+            for y in 0..from.h.min(to.h) {
+                for x in 0..from.w.min(to.w) {
+                    let src = (((from.y + y) * stride + from.x + x) * 4) as usize;
+                    let dst = (((to.y + y) * stride + to.x + x) * 4) as usize;
+                    if layer.bytes[src + 3] != 0
+                        && layer.bytes[src..src + 4] != layer.bytes[dst..dst + 4]
+                    {
+                        std::sync::Arc::make_mut(&mut layer.bytes).copy_within(src..src + 4, dst);
+                    }
+                }
+            }
+        }
+        if self.stack != before {
+            self.record(before);
+            self.tools.clear();
+            self.refresh();
+        }
+        self.switch(index + 1);
+    }
+
     pub(super) fn cell(&self, index: u32) -> Cell {
         let (w, h, _) = self.layout;
         let cols = self.stack.w.div_ceil(w);
@@ -66,6 +105,7 @@ impl Editor {
     }
     pub(super) fn timeline(&mut self, ui: &mut Ui, keys: &Settings, previous: u32) -> Result<()> {
         let n = self.layout.2;
+        ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
         ui.horizontal_wrapped(|ui| -> Result<()> {
             ui.add(icons::image(
                 ui,
@@ -94,29 +134,21 @@ impl Editor {
             if icon(ui, "ui/skip_forward", &keys.hint(9)) {
                 self.switch(self.frame + 1);
             }
-            ui.add(DragValue::new(&mut self.fps).range(1..=60).suffix(" fps"));
-            ui.separator();
-            if ui
-                .add_enabled(
-                    self.available(14),
-                    Button::new(if self.tools.mask.is_empty() {
-                        tr("Copiar cuadro")
-                    } else {
-                        tr("Copiar selección")
-                    }),
-                )
-                .on_hover_text(keys.hint(14))
-                .clicked()
-            {
-                self.copy_cells()?;
-            }
-            if ui
-                .add_enabled(self.available(15), Button::new(tr("Pegar")))
-                .on_hover_text(keys.hint(15))
-                .clicked()
-            {
-                self.paste_cells()?;
-            }
+            ui.add(DragValue::new(&mut self.fps).range(1..=60).suffix(" fps"))
+                .context_menu(|ui| {
+                    if ui
+                        .button(format!(
+                            "{} ({} fps)",
+                            tr("Restablecer velocidad"),
+                            DEFAULT_FPS
+                        ))
+                        .clicked()
+                    {
+                        self.fps = DEFAULT_FPS;
+                        self.tick = ui.input(|i| i.time);
+                        ui.close_menu();
+                    }
+                });
             Ok(())
         })
         .inner?;
@@ -128,9 +160,23 @@ impl Editor {
                 ui.horizontal(|ui| {
                     for i in 0..n {
                         let (r, res) = ui.allocate_exact_size(vec2(55., 66.), Sense::click());
+                        let res = res.on_hover_cursor(CursorIcon::PointingHand);
                         if res.clicked() {
                             self.switch(i);
                         }
+                        res.context_menu(|ui| {
+                            if ui
+                                .add_enabled(
+                                    self.can_transfer(i),
+                                    Button::new(tr("Transferir al siguiente fotograma")),
+                                )
+                                .clicked()
+                            {
+                                self.transfer_frame(i);
+                                ui.close_menu();
+                                ui.ctx().request_repaint();
+                            }
+                        });
                         let selected = self.frame == i;
                         pixel::bevel(ui.painter(), r, selected, res.hovered());
                         let c = self.cell(i);
@@ -139,8 +185,16 @@ impl Editor {
                             r.center() - vec2(0., 8.),
                             sz * (39. / sz.max_elem()),
                         );
-                        ui.painter()
-                            .image(self.texture.id(), slot, self.uv(c), Color32::WHITE);
+                        ui.painter().image(
+                            if self.compare {
+                                self.original.id()
+                            } else {
+                                self.texture.id()
+                            },
+                            slot,
+                            self.uv(c),
+                            Color32::WHITE,
+                        );
                         ui.painter().text(
                             r.center_bottom() - vec2(0., 12.),
                             Align2::CENTER_CENTER,
@@ -184,5 +238,282 @@ impl Editor {
                 }
             },
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn setup(ctx: &Context, root: &Path) -> Result<App> {
+        let mut app = App::new(ctx);
+        app.state = root.join("data");
+        app.root = root.join("packs");
+        app.source = root.join("src");
+        app.open_canvas(ctx, app.root.join("test"), ICON.into())?;
+        let e = &mut app.tabs[0].editor;
+        e.key = "sample.xnb".into();
+        e.stack = Stack::new(RgbaImage::new(16, 8));
+        e.layout = (8, 8, 2);
+        e.step = 2;
+        e.stack.block(2, 2, 2, [255, 0, 0, 255], false);
+        e.refresh();
+        Ok(app)
+    }
+
+    #[test]
+    fn original_timeline_and_tool_shortcuts() -> Result<()> {
+        let ctx = Context::default();
+        let tmp = tempfile::tempdir()?;
+        let mut app = setup(&ctx, tmp.path())?;
+        let e = &mut app.tabs[0].editor;
+        e.compare = true;
+        let out = ctx.run(RawInput::default(), |ctx| {
+            CentralPanel::default()
+                .show(ctx, |ui| e.timeline(ui, &Settings::default(), 0).unwrap());
+        });
+        assert_eq!(
+            out.shapes
+                .iter()
+                .filter(|s| s.shape.texture_id() == e.original.id())
+                .count(),
+            2
+        );
+        assert!(!out
+            .shapes
+            .iter()
+            .any(|s| s.shape.texture_id() == e.texture.id()));
+        let before = e.stack.clone();
+        let _ = ctx.run(
+            RawInput {
+                events: vec![Event::Key {
+                    key: Key::M,
+                    physical_key: None,
+                    modifiers: Modifiers::NONE,
+                    pressed: true,
+                    repeat: false,
+                }],
+                ..Default::default()
+            },
+            |ctx| app.view(ctx).unwrap(),
+        );
+        let e = &app.tabs[0].editor;
+        assert!(e.compare && e.tool == 4 && e.stack == before);
+        let frame = |app: &mut App, events| {
+            ctx.run(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200., 800.))),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| app.view(ctx).unwrap(),
+            )
+        };
+        let output = frame(&mut app, vec![]);
+        let original = app.tabs[0].editor.original.id();
+        let pos = output
+            .shapes
+            .iter()
+            .filter(|s| s.shape.texture_id() == original)
+            .map(|s| s.shape.visual_bounding_rect())
+            .max_by(|a, b| a.width().total_cmp(&b.width()))
+            .unwrap()
+            .center();
+        let out = frame(&mut app, vec![Event::PointerMoved(pos)]);
+        assert!(out.shapes.iter().any(|s| ctx
+            .tex_manager()
+            .read()
+            .meta(s.shape.texture_id())
+            .is_some_and(|t| t.name == "cursor-tools/select")));
+        let click = |app: &mut App| {
+            for pressed in [true, false] {
+                frame(
+                    app,
+                    vec![Event::PointerButton {
+                        pos,
+                        pressed,
+                        button: PointerButton::Primary,
+                        modifiers: Modifiers::NONE,
+                    }],
+                );
+            }
+        };
+        app.tabs[0].editor.original_pixels =
+            RgbaImage::from_pixel(16, 8, image::Rgba([11, 22, 33, 255]));
+        let ink = app.tabs[0].editor.ink;
+        click(&mut app);
+        assert_eq!(app.tabs[0].editor.ink, ink);
+        assert!(app.tabs[0].editor.tools.mask.is_empty());
+        app.tabs[0].editor.choose_tool(3);
+        click(&mut app);
+        assert_eq!(app.tabs[0].editor.ink, [11, 22, 33, 255]);
+        assert!(app.tabs[0].editor.stack == before);
+        Ok(())
+    }
+
+    #[test]
+    fn edge_nudges_recover_pixels_and_selection() -> Result<()> {
+        let ctx = Context::default();
+        let tmp = tempfile::tempdir()?;
+        let mut app = setup(&ctx, tmp.path())?;
+        let e = &mut app.tabs[0].editor;
+        e.stack.block(0, 2, 2, [12, 22, 44, 255], false);
+        e.refresh();
+        let before = e.stack.clone();
+        e.set_selection([(0, 1), (1, 1)].into_iter().collect());
+        e.nudge((-1, 0));
+        assert_eq!(e.flat[(0, 2)].0, [255, 0, 0, 255]);
+        e.nudge((-1, 0));
+        assert!(e.tools.mask.is_empty());
+        e.nudge((1, 0));
+        e.nudge((1, 0));
+        assert!(e.stack == before);
+        assert_eq!(e.tools.mask.len(), 2);
+        e.history(false);
+        assert_eq!(e.flat[(0, 2)].0, [255, 0, 0, 255]);
+        Ok(())
+    }
+
+    #[test]
+    fn timeline_context_menus() -> Result<()> {
+        let ctx = Context::default();
+        let tmp = tempfile::tempdir()?;
+        let mut app = setup(&ctx, tmp.path())?;
+        let e = &mut app.tabs[0].editor;
+        e.fps = 24;
+        let frame = |e: &mut Editor, events| {
+            ctx.run(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(900., 500.))),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| {
+                    CentralPanel::default()
+                        .show(ctx, |ui| e.timeline(ui, &Settings::default(), 0).unwrap());
+                },
+            )
+        };
+        let find = |e: &mut Editor, label: &str| {
+            frame(e, vec![]);
+            frame(e, vec![])
+                .shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    Shape::Text(t) if t.galley.job.text == label => {
+                        Some(t.visual_bounding_rect().center())
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("Missing {label}"))
+        };
+        let click = |e: &mut Editor, pos, button| {
+            frame(e, vec![Event::PointerMoved(pos)]);
+            for pressed in [true, false] {
+                frame(
+                    e,
+                    vec![Event::PointerButton {
+                        pos,
+                        button,
+                        pressed,
+                        modifiers: Modifiers::NONE,
+                    }],
+                );
+            }
+        };
+        for (field, option) in [
+            ("24 fps", "Restablecer velocidad (8 fps)"),
+            ("1", "Transferir al siguiente fotograma"),
+        ] {
+            let pos = find(e, field);
+            click(e, pos, PointerButton::Secondary);
+            let item = find(e, option);
+            click(e, item, PointerButton::Primary);
+        }
+        assert_eq!(e.fps, DEFAULT_FPS);
+        assert_eq!(e.frame, 1);
+        assert_eq!(e.flat[(10, 2)].0, [255, 0, 0, 255]);
+        Ok(())
+    }
+
+    #[test]
+    fn transfer_keeps_layers_and_undo() -> Result<()> {
+        let ctx = Context::default();
+        let tmp = tempfile::tempdir()?;
+        let mut app = setup(&ctx, tmp.path())?;
+        let e = &mut app.tabs[0].editor;
+        e.stack.block(8, 0, 2, [33; 4], false);
+        for i in 1..=3 {
+            e.stack.layers.push(Layer::new("test", vec![0; 16 * 8 * 4]));
+            e.stack.active = i;
+            e.stack.block(0, 0, 2, [i as u8; 4], false);
+        }
+        e.stack.layers[2].locked = true;
+        e.stack.layers[3].visible = false;
+        e.refresh();
+        let before = e.stack.clone();
+        e.transfer_frame(0);
+        assert_eq!(e.frame, 1);
+        assert!(!e.can_transfer(1));
+        assert_eq!(&e.stack.layers[0].bytes[32..36], &[33; 4]);
+        assert_eq!(&e.stack.layers[0].bytes[168..172], &[255, 0, 0, 255]);
+        assert_eq!(&e.stack.layers[1].bytes[32..36], &[1; 4]);
+        assert!(e.stack.layers[2..] == before.layers[2..]);
+        e.history(false);
+        assert!(e.stack == before);
+        Ok(())
+    }
+
+    #[test]
+    fn selection_arrows_and_clipboard_away_from_canvas() -> Result<()> {
+        let ctx = Context::default();
+        let tmp = tempfile::tempdir()?;
+        let mut app = setup(&ctx, tmp.path())?;
+        let frame = |app: &mut App, events| {
+            let _ = ctx.run(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200., 800.))),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| app.view(ctx).unwrap(),
+            );
+        };
+        let key = |key| {
+            [true, false]
+                .map(|pressed| Event::Key {
+                    key,
+                    physical_key: None,
+                    modifiers: Modifiers::NONE,
+                    pressed,
+                    repeat: false,
+                })
+                .to_vec()
+        };
+        frame(&mut app, vec![Event::PointerMoved(pos2(4., 4.))]);
+        app.tabs[0]
+            .editor
+            .set_selection([(1, 1)].into_iter().collect());
+        frame(&mut app, key(Key::C));
+        assert!(!app.tabs[0].editor.available(15));
+        frame(&mut app, vec![Event::Copy]);
+        assert!(app.tabs[0].editor.available(15));
+        for (k, p) in [
+            (Key::ArrowRight, (2, 1)),
+            (Key::ArrowDown, (2, 2)),
+            (Key::ArrowLeft, (1, 2)),
+            (Key::ArrowUp, (1, 1)),
+        ] {
+            frame(&mut app, key(k));
+            let e = &app.tabs[0].editor;
+            assert_eq!(e.frame, 0);
+            assert!(e.tools.mask.contains(&p));
+            assert_eq!(e.flat[(p.0 as u32 * 2, p.1 as u32 * 2)].0, [255, 0, 0, 255]);
+        }
+        app.tabs[0].editor.clear_selection();
+        frame(&mut app, key(Key::ArrowRight));
+        assert_eq!(app.tabs[0].editor.frame, 1);
+        frame(&mut app, vec![Event::Paste(String::new())]);
+        assert_eq!(app.tabs[0].editor.flat[(10, 2)].0, [255, 0, 0, 255]);
+        Ok(())
     }
 }

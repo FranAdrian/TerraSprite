@@ -427,10 +427,8 @@ pub fn channels(ui: &mut Ui, rgb: &mut [u8; 3], hue: &mut f32) {
             } else {
                 ["R", "G", "B"][index]
             });
-            let (r, hit) = ui.allocate_exact_size(
-                vec2((ui.available_width() - 70.).max(36.), 22.),
-                Sense::click_and_drag(),
-            );
+            let (r, hit) =
+                ui.allocate_exact_size(vec2(track_width(ui, ""), 22.), Sense::click_and_drag());
             if let Some(p) = hit.interact_pointer_pos() {
                 values[index] = (((p.x - r.left()) / r.width()).clamp(0., 1.) * max).round();
             }
@@ -554,7 +552,7 @@ pub fn picker(ui: &mut Ui, ink: &mut [u8; 4], hue: &mut f32) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.;
         ui.label(tr("Alfa"));
-        ui.spacing_mut().slider_width = (ui.available_width() - 54.).max(28.);
+        ui.spacing_mut().slider_width = track_width(ui, "");
         slider(ui, &mut ink[3], 0., 255., "", "");
     });
 }
@@ -898,6 +896,25 @@ pub fn checkbox(ui: &mut Ui, checked: &mut bool, label: &str) -> Response {
     hit
 }
 
+fn number_width(ui: &Ui, lo: f64, suffix: &str) -> f32 {
+    let example = format!("{}888{suffix}", if lo < 0. { "−" } else { "" });
+    let width = ui
+        .painter()
+        .layout_no_wrap(
+            example,
+            TextStyle::Monospace.resolve(ui.style()),
+            Color32::WHITE,
+        )
+        .size()
+        .x;
+    (width + 2. * ui.spacing().button_padding.x + UNIT)
+        .ceil()
+        .max(42.)
+}
+pub fn track_width(ui: &Ui, suffix: &str) -> f32 {
+    (ui.available_width() - ui.spacing().item_spacing.x - number_width(ui, 0., suffix)).max(28.)
+}
+
 fn slider_number<T: egui::emath::Numeric>(
     ui: &mut Ui,
     value: &mut T,
@@ -908,12 +925,15 @@ fn slider_number<T: egui::emath::Numeric>(
     // Keep DragValue's text entry and keyboard handling. During a drag use
     // physical motion so returning the cursor to its anchor never undoes a change.
     let mut field = *value;
+    let old_width = ui.spacing().interact_size.x;
+    ui.spacing_mut().interact_size.x = number_width(ui, lo, suffix);
     let mut hit = ui.add(
         DragValue::new(&mut field)
             .range(lo..=hi)
             .fixed_decimals(0)
             .suffix(suffix),
     );
+    ui.spacing_mut().interact_size.x = old_width;
     let id = hit.id.with("slider-anchor");
     let focused = ui.input(|i| i.focused);
     if hit.dragged_by(PointerButton::Primary) && focused {
@@ -1128,6 +1148,29 @@ fn adaptive_text() {
         }
     }
     assert_eq!(colors, vec![Some(Color32::BLACK), Some(Color32::WHITE)]);
+}
+
+#[test]
+fn slider_digits_do_not_change_layout() {
+    let ctx = Context::default();
+    let _app = App::new(&ctx);
+    let _ = ctx.run(RawInput::default(), |ctx| {
+        CentralPanel::default().show(ctx, |ui| {
+            for suffix in ["", "%", "°", " px"] {
+                for mut value in [1u32, 10, 255] {
+                    ui.horizontal(|ui| {
+                        let right = ui.max_rect().right();
+                        ui.allocate_space(vec2(track_width(ui, suffix), 22.));
+                        let r = slider_number(ui, &mut value, 0., 255., suffix).rect;
+                        assert!(
+                            (right - r.right()).abs() < 1.,
+                            "{value} {suffix}: {right} {r:?}"
+                        );
+                    });
+                }
+            }
+        });
+    });
 }
 
 #[test]

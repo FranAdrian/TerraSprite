@@ -140,7 +140,7 @@ impl LayoutState {
             height = n.div_ceil(columns) as f32 * pitch;
         }
         self.content[1] = vec2(width, 36. + if n == 0 { 94. } else { height });
-        self.content[2] = vec2(208., 426.);
+        self.content[2] = vec2(208., 396.);
 
         let names = ctx.fonts(|fonts| {
             editor
@@ -172,11 +172,11 @@ impl LayoutState {
         );
         let frames = editor.layout.2 as f32 * 58. - 3.;
         let width = if frames + 2. * EDGE <= screen.x {
-            frames.max(630.)
+            frames.max(336.)
         } else {
-            630.
+            336.
         };
-        self.content[5] = vec2(width, if screen.x < 642. { 160. } else { 122. });
+        self.content[5] = vec2(width, if screen.x < 348. { 160. } else { 122. });
     }
     fn detached_size(&self, id: usize, screen: Rect) -> Vec2 {
         let margins = vec2(EDGE * 2., header_height(id, true) + 4. + EDGE);
@@ -1051,13 +1051,16 @@ fn compact_windows_fit_controls_and_hide_independently() -> Result<()> {
             0 => assert_eq!(icons.len(), icons::TOOLS.len(), "{icons:?}"),
             1 => assert!(labels.contains(&"..."), "{labels:?}"),
             2 => assert!(
-                labels.contains(&"Intercambiar") && labels.contains(&"Alfa"),
+                !labels.contains(&"Intercambiar") && labels.contains(&"Alfa"),
                 "{labels:?}"
             ),
             3 => assert!(icons.iter().any(|s| s == "ui/trash"), "{icons:?}"),
             4 => assert!(labels.contains(&TITLES[id]), "{labels:?}"),
             5 => assert!(
-                labels.contains(&"Pegar") && labels.contains(&"8"),
+                !labels.contains(&"Pegar")
+                    && !labels.contains(&"Copiar cuadro")
+                    && labels.contains(&"8 fps")
+                    && labels.contains(&"8"),
                 "{labels:?}"
             ),
             _ => unreachable!(),

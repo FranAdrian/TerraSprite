@@ -258,25 +258,31 @@ impl App {
         let mut shortcut = if self.dialog.as_ref().is_some_and(Dialog::capturing_key) {
             None
         } else {
-            self.prefs.shortcut(
-                ctx,
-                self.tab_bar.dragging()
-                    || self.updates.busy()
-                    || self.layouts.editing()
-                    || self.gallery
-                    || self.dialog.is_some()
-                    || self
-                        .editor()
-                        .is_some_and(|e| e.resizing() || e.has_command_dialog())
-                    || self.exit.is_some()
-                    || self.trash.as_ref().is_some_and(trash::Trash::confirming)
-                    || self.project_prompt.is_some()
-                    || self.delete_texture.is_some()
-                    || self.new
-                    || self.workshop
-                    || !self.msg.is_empty(),
-                self.active().is_some(),
-            )
+            let blocked = self.tab_bar.dragging()
+                || self.updates.busy()
+                || self.layouts.editing()
+                || self.gallery
+                || self.dialog.is_some()
+                || self
+                    .editor()
+                    .is_some_and(|e| e.resizing() || e.has_command_dialog())
+                || self.exit.is_some()
+                || self.trash.as_ref().is_some_and(trash::Trash::confirming)
+                || self.project_prompt.is_some()
+                || self.delete_texture.is_some()
+                || self.new
+                || self.workshop
+                || !self.msg.is_empty();
+            let arrow = if !blocked
+                && self.editor().is_some_and(|e| e.available(27))
+                && !settings::typing(ctx)
+                && !ctx.memory(|m| m.any_popup_open())
+            {
+                editor::selection_arrow(ctx)
+            } else {
+                None
+            };
+            arrow.or_else(|| self.prefs.shortcut(ctx, blocked, self.active().is_some()))
         };
         let mut project_action = None;
         let popup_open = ctx.memory(|m| m.any_popup_open());
@@ -654,7 +660,7 @@ impl eframe::App for App {
                 } => {
                     if !self.paste_received
                         && modifiers.ctrl
-                        && !ctx.wants_keyboard_input()
+                        && !settings::typing(ctx)
                         && self.active().is_some()
                     {
                         paste = Some((index, *modifiers));

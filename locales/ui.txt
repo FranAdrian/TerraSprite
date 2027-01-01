@@ -139,7 +139,7 @@ Círculo / elipse|Circle / ellipse|圆形或椭圆|वृत्त या दी
 Quitar selección|Deselect|取消选择|चयन हटाएँ|إلغاء التحديد|Désélectionner|নির্বাচন বাতিল|Desmarcar
 Borrar selección|Delete selection|删除选区|चयन मिटाएँ|حذف التحديد|Effacer la sélection|নির্বাচন মুছুন|Excluir seleção
 Cortar|Cut|剪切|काटें|قص|Couper|কাটুন|Recortar
-Copiar combinado|Copy merged|合并复制|मिलाकर कॉपी करें|نسخ مدمج|Copier avec fusion|একত্রে কপি|Copiar mesclado
+Copiar todo lo visible en selección|Copy all visible pixels in selection|复制选区内所有可见像素|चयन के सभी दिखाई देने वाले पिक्सेल कॉपी करें|نسخ كل ما يظهر داخل التحديد|Copier tous les pixels visibles de la sélection|নির্বাচনের সব দৃশ্যমান পিক্সেল কপি করুন|Copiar tudo que está visível na seleção
 Pegar en nueva capa|Paste as new layer|粘贴到新图层|नई परत पर पेस्ट करें|لصق في طبقة جديدة|Coller sur un calque|নতুন স্তরে পেস্ট|Colar em nova camada
 Rellenar|Fill|填充|भरें|تعبئة|Remplir|ভরুন|Preencher
 Contornear|Stroke|描边|किनारा बनाएँ|تخطيط|Contour|সীমানা|Contornar
@@ -300,7 +300,6 @@ Secundario|Secondary|副|द्वितीय|ثانوي|Secondaire|গৌণ|S
 Añadir a la paleta|Add to palette|加入调色板|पैलेट में जोड़ें|إضافة للوحة|Ajouter à la palette|প্যালেটে যোগ|Adicionar à paleta
 Invertir color|Invert color|反色|रंग उलटें|عكس اللون|Inverser la couleur|রং উল্টান|Inverter cor
 Volver transparente|Make transparent|设为透明|पारदर्शी करें|جعل شفاف|Rendre transparent|স্বচ্ছ করুন|Tornar transparente
-Intercambiar|Swap|交换|अदला बदली|تبديل|Échanger|অদলবদল|Trocar
 Nueva paleta|New palette|新建调色板|नया पैलेट|لوحة جديدة|Nouvelle palette|নতুন প্যালেট|Nova paleta
 Renombrar paleta|Rename palette|重命名调色板|पैलेट का नाम बदलें|تسمية اللوحة|Renommer la palette|প্যালেটের নাম বদলান|Renomear paleta
 Duplicar paleta|Duplicate palette|复制调色板|पैलेट की प्रतिलिपि|تكرار اللوحة|Dupliquer la palette|প্যালেট কপি|Duplicar paleta
@@ -339,8 +338,8 @@ Restaurar original|Restore original|恢复原始版本|मूल बहाल �
 Recupera el diseño integrado. Guarda para aplicarlo.|Restore the built-in design. Save to apply.|恢复内置设计。保存后生效。|मूल डिज़ाइन बहाल कर सहेजें।|استعد التصميم الأصلي واحفظ للتطبيق|Rétablit le dessin intégré. Enregistrez pour appliquer.|মূল নকশা ফিরিয়ে সংরক্ষণ করুন।|Restaure o desenho original e salve.
 Pausar|Pause|暂停|रोकें|إيقاف|Pause|থামান|Pausar
 Reproducir|Play|播放|चलाएँ|تشغيل|Lire|চালান|Reproduzir
-Copiar cuadro|Copy frame|复制帧|फ़्रेम कॉपी|نسخ الإطار|Copier l'image|ফ্রেম কপি|Copiar quadro
-Copiar selección|Copy selection|复制选区|चयन कॉपी|نسخ التحديد|Copier la sélection|নির্বাচন কপি|Copiar seleção
+Restablecer velocidad|Reset frame rate|重置帧率|फ़्रेम दर रीसेट करें|إعادة ضبط معدل الإطارات|Réinitialiser la cadence|ফ্রেম রেট রিসেট করুন|Redefinir taxa de quadros
+Transferir al siguiente fotograma|Transfer to next frame|传送到下一帧|अगले फ़्रेम में भेजें|نقل إلى الإطار التالي|Transférer à l’image suivante|পরবর্তী ফ্রেমে পাঠান|Transferir para o próximo quadro
 Detección automática|Auto detect|自动检测|स्वतः खोजें|كشف تلقائي|Détection auto|স্বয়ংক্রিয়|Detecção automática
 Hoja completa|Full sheet|整图|पूरी शीट|ورقة كاملة|Planche entière|পুরো শিট|Folha inteira
 División manual|Manual split|手动拆分|खुद बाँटें|تقسيم يدوي|Découpe manuelle|নিজে ভাগ করুন|Divisão manual

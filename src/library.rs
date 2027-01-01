@@ -454,7 +454,7 @@ impl Library {
                 .on_hover_cursor(CursorIcon::PointingHand);
             ui.selectable_value(&mut self.index.files, true, tr("Nombre de archivo"))
                 .on_hover_cursor(CursorIcon::PointingHand);
-            if before != self.index.files {
+            if self.index.filter_label(ui) || before != self.index.files {
                 self.filter = None;
             }
         });

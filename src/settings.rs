@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 // Keep the menu command's slot so saved shortcuts after it retain their indices.
 pub const PLAYBACK: usize = 10;
 const NEW_PROJECT: usize = 16;
-const KEYMAP_VERSION: u8 = 4;
+const KEYMAP_VERSION: u8 = 5;
 pub const LABELS: [&str; 29] = [
     "Lápiz",
     "Borrador",
@@ -165,7 +165,7 @@ impl Default for Settings {
                 "Ctrl+G",
                 "O",
                 "X",
-                "C",
+                "Ctrl+C",
                 "Ctrl+V",
                 "Ctrl+Shift+N",
                 "Ctrl+O",
@@ -187,6 +187,12 @@ impl Default for Settings {
             .collect(),
         }
     }
+}
+// Buttons can own keyboard focus without accepting text. Leave clipboard
+// events to text inputs (including DragValue in edit mode) only.
+pub fn typing(ctx: &Context) -> bool {
+    ctx.memory(|m| m.focused())
+        .is_some_and(|id| TextEdit::load_state(ctx, id).is_some())
 }
 fn chord(k: Key, m: Modifiers) -> String {
     format!(
@@ -287,6 +293,13 @@ impl Settings {
             {
                 prefs.keys[15] = "Ctrl+V".into();
             }
+        }
+        if prefs.keymap_version < 5 {
+            if prefs.keys.get(14).is_some_and(|k| k == "C")
+                && !prefs.keys.iter().any(|k| k == "Ctrl+C")
+            {
+                prefs.keys[14] = "Ctrl+C".into();
+            }
             prefs.keymap_version = KEYMAP_VERSION;
         }
         if let Some(binding) = prefs.keys.get_mut(PLAYBACK) {
@@ -328,7 +341,12 @@ impl Settings {
         let alt_redo = editor::EditCommand::RedoAlternate.index();
         let k = event(ctx, &[&self.keys[4], &self.keys[5], &self.keys[alt_redo]])?;
         let command = self.keys.iter().position(|v| *v == k);
-        if blocked || ctx.wants_keyboard_input() {
+        let clipboard = editing
+            && matches!(
+                k.as_str(),
+                "Ctrl+C" | "Ctrl+V" | "Ctrl+Shift+C" | "Ctrl+Shift+V"
+            );
+        if blocked || (ctx.wants_keyboard_input() && (!clipboard || typing(ctx))) {
             // Function keys can toggle the window even over a modal or text field.
             let function_key = k.strip_prefix('F').is_some_and(|s| s.parse::<u8>().is_ok());
             return command

@@ -251,7 +251,7 @@ impl Tools {
         self.moved = None;
     }
     pub(super) fn allows(&self, x: u32, y: u32) -> bool {
-        self.mask.is_empty() || self.mask.contains(&(x as i32, y as i32))
+        (self.mask.is_empty() && self.paste.is_none()) || self.mask.contains(&(x as i32, y as i32))
     }
 }
 impl Editor {
@@ -395,6 +395,10 @@ impl Editor {
         }
     }
     pub(super) fn nudge(&mut self, delta: Pt) {
+        if !self.tools.mask.is_empty() || self.tools.paste.is_some() {
+            self.nudge_selection(delta);
+            return;
+        }
         let c = self.cell(self.frame);
         self.tools.origin = Some(self.stack.clone());
         self.translate(c, delta);

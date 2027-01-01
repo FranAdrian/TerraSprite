@@ -65,7 +65,11 @@ use self::Command::*;
 // Append entries to preserve the indices of existing shortcut profiles.
 pub const EXTRA: &[(Command, &str, &str)] = &[
     (Cut, "Cortar", "Ctrl+X"),
-    (Merged, "Copiar combinado", "Ctrl+Shift+C"),
+    (
+        Merged,
+        "Copiar todo lo visible en selección",
+        "Ctrl+Shift+C",
+    ),
     (PasteLayer, "Pegar en nueva capa", "Ctrl+Shift+V"),
     (Fill, "Rellenar", "Shift+F"),
     (Stroke, "Contornear", "S"),
@@ -607,6 +611,29 @@ mod tests {
         e.frame = 1;
         e.refresh();
         e
+    }
+    #[test]
+    fn visible_copy_respects_mask_and_pastes_to_current_layer() -> Result<()> {
+        let mut e = editor();
+        e.stack.block(0, 16, 2, [220, 0, 0, 255], false);
+        e.stack.block(2, 16, 2, [220, 0, 0, 255], false);
+        e.run_command(NewLayer)?;
+        e.stack.block(4, 16, 2, [0, 220, 0, 255], false);
+        e.run_command(NewLayer)?;
+        e.stack.block(0, 16, 2, [0, 0, 220, 255], false);
+        e.stack.layers[2].visible = false;
+        e.stack.active = 1;
+        e.refresh();
+        e.set_selection([(0, 0), (2, 0)].into_iter().collect());
+        e.run_command(Merged)?;
+        e.switch(0);
+        e.paste_cells()?;
+        assert_eq!(e.stack.layers.len(), 3);
+        assert_eq!(e.stack.active, 1);
+        assert_eq!(e.flat[(0, 0)].0, [220, 0, 0, 255]);
+        assert_eq!(e.flat[(2, 0)].0, [0; 4]);
+        assert_eq!(e.flat[(4, 0)].0, [0, 220, 0, 255]);
+        Ok(())
     }
     #[test]
     fn matching_color_is_exact_and_limited_to_the_active_frame() -> Result<()> {

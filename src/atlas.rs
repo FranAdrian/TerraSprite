@@ -532,6 +532,27 @@ impl Index {
         }
         dirty
     }
+    pub(super) fn filter_label(&mut self, ui: &mut Ui) -> bool {
+        if self.filter == Filter::All {
+            return false;
+        }
+        ui.separator();
+        if ui
+            .button(format!(
+                "{} ×",
+                match &self.filter {
+                    Filter::Group(g) => tr(g).to_owned(),
+                    Filter::Sub(_, s) => tr(s).to_owned(),
+                    Filter::All => unreachable!(),
+                }
+            ))
+            .clicked()
+        {
+            self.filter = Filter::All;
+            return true;
+        }
+        false
+    }
     fn sidebar(&mut self, ui: &mut Ui, only: &mut bool) {
         ui.set_width(226.);
         ui.spacing_mut().scroll.floating = false;
@@ -602,20 +623,6 @@ impl Library {
                 ui.label(format!("Terraria {}", self.index.names.version));
             } else {
                 ui.label(tr("Solo archivos"));
-            }
-            if self.index.filter != Filter::All
-                && ui
-                    .button(format!(
-                        "{} ×",
-                        match &self.index.filter {
-                            Filter::Group(g) => tr(g).to_owned(),
-                            Filter::Sub(_, s) => tr(s).to_owned(),
-                            Filter::All => unreachable!(),
-                        }
-                    ))
-                    .clicked()
-            {
-                self.index.filter = Filter::All;
             }
         });
         ui.add_space(6.);

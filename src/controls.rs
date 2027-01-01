@@ -18,7 +18,7 @@ impl tools::ColorMatch {
             ui.label(tr("Tolerancia")).on_hover_text(
                 tr("Diferencia máxima de cada canal respecto al color inicial, incluida la transparencia.\n0 exige el mismo color y 255 admite todos.")
             );
-            ui.spacing_mut().slider_width = (ui.available_width() - 54.).clamp(48., 110.);
+            ui.spacing_mut().slider_width = pixel::track_width(ui,"").clamp(48.,110.);
             pixel::slider(ui, &mut self.tolerance, 0., 255., "", "");
         });
     }
@@ -261,7 +261,7 @@ impl Editor {
     ) -> (Painter, Rect) {
         let cell = self.cell(self.frame);
         let size = vec2(cell.w as f32, cell.h as f32);
-        ui.spacing_mut().slider_width = (ui.available_width() - 90.).max(42.);
+        ui.spacing_mut().slider_width = pixel::track_width(ui, "%");
         pixel::slider(ui, &mut self.preview_zoom, 10., 800., "", "%");
         let (area, res) = ui.allocate_exact_size(
             ui.available_size().max(Vec2::splat(1.)),

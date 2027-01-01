@@ -123,6 +123,23 @@ pub fn checker(p: &Painter, r: Rect, anchor: Pos2, c: &settings::CanvasPrefs) {
         }
     }
 }
+pub fn selection_arrow(ctx: &Context) -> Option<usize> {
+    use EditCommand::{Down, Left, Right, Up};
+    ctx.input_mut(|input| {
+        if !input.focused || !input.modifiers.is_none() {
+            return None;
+        }
+        [
+            (Key::ArrowLeft, Left),
+            (Key::ArrowRight, Right),
+            (Key::ArrowUp, Up),
+            (Key::ArrowDown, Down),
+        ]
+        .into_iter()
+        .find_map(|(key, cmd)| input.consume_key(Modifiers::NONE, key).then(|| cmd.index()))
+    })
+}
+
 impl Editor {
     pub fn reset_panels(&mut self) {
         self.dock.reset();
@@ -235,7 +252,7 @@ impl Editor {
             Stack::new(base.clone())
         };
         let mut layout = detected;
-        let mut fps = 8;
+        let mut fps = timeline::DEFAULT_FPS;
         if let Ok(b) = fs::read(lib.layers(&key).with_extension("view.json")) {
             if let Ok(((w, h, n), rate)) = serde_json::from_slice::<((u32, u32, u32), u32)>(&b) {
                 if (w, h, n) == detected
@@ -400,7 +417,8 @@ impl Editor {
 
         let shortcut = shortcut.filter(|i| {
             !self.compare
-                || matches!(*i, 6 | 8 | 9 | 11 | 12 | 14 | 27)
+                || matches!(*i, 0..=3 | 6 | 8 | 9 | 11 | 12 | 14 | 20..=27)
+                || *i == EditCommand::Hand.index()
                 || *i == EditCommand::Merged.index()
         });
         match shortcut {
@@ -482,7 +500,7 @@ impl Editor {
                             });
                             hint.push_str(tr("\nRepite el atajo o el clic para alternar."));
                         }
-                        if pixel::tool(ui, self.tool_icon(i), if self.compare {i==3} else {self.tool == i}, &hint) && !self.compare {
+                        if pixel::tool(ui, self.tool_icon(i), self.tool == i, &hint) {
                             self.choose_tool(i);
                             ctx.request_repaint();
                         }
@@ -509,9 +527,7 @@ impl Editor {
                 if self.tool != 0 || self.tools.active != self.stack.active || !self.editable() {
                     self.pencil.reset();
                 }
-                if self.tools.active != self.stack.active
-                    || (self.tools.paste.is_none() && !matches!(self.tool, 4..=7))
-                {
+                if self.tools.active != self.stack.active {
                     self.tools.under = None;
                     self.tools.paste = None;
                     self.tools.active = self.stack.active;
@@ -617,7 +633,7 @@ impl Editor {
                     && self.last.is_none();
                 let sampling = idle
                     && self.tools.layer_start.is_none()
-                    && (self.compare || mods.alt || self.tools.sampling);
+                    && ((self.compare && self.tool == 3) || mods.alt || self.tools.sampling);
                 let moving = self.tools.layer_start.is_some()
                     || (idle
                         && !sampling
@@ -673,6 +689,9 @@ impl Editor {
                     if !left_down && !right_down {
                         self.tools.sampling = false;
                     }
+                    true
+                } else if self.compare {
+                    // Keep the selected cursor without routing clicks to editing tools.
                     true
                 } else if moving {
                     if self.tools.layer_start.is_some()
@@ -879,11 +898,14 @@ impl Editor {
                     if let Some(pos) = pointer {
                         icons::icon_cursor(ctx, pos, "tools/hand");
                     }
-                } else if !notice_hover && !guide_active && (!handle || sampling || moving) {
+                } else if !notice_hover
+                    && !guide_active
+                    && (self.compare || !handle || sampling || moving)
+                {
                     if let Some(pos) = pointer.filter(|_| !self.play) {
                         let tool = if sampling {
                             3
-                        } else if moving {
+                        } else if moving && !self.compare {
                             7
                         } else {
                             self.tool

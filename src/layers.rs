@@ -137,6 +137,7 @@ impl Editor {
                 WidgetInfo::labeled(WidgetType::Button, enabled, settings::label(op.index()))
             });
             if hit
+                .on_hover_cursor(CursorIcon::PointingHand)
                 .on_hover_text(&hint)
                 .on_disabled_hover_text(hint)
                 .clicked()
