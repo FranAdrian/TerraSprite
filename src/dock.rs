@@ -601,7 +601,7 @@ impl LayoutState {
             if floating {
                 Rect::from_min_max(
                     header.min + vec2(CORNER, TOP_EDGE),
-                    header.max - vec2(CORNER + 20., 0.),
+                    header.max - vec2(CORNER, 0.),
                 )
             } else {
                 header
@@ -614,7 +614,7 @@ impl LayoutState {
                 Sense::click_and_drag(),
             )
             .on_hover_text(tr(
-                "Arrastra para mover o anclar. Clic derecho para elegir posición.",
+                "Arrastra para mover o anclar. Clic derecho para cambiar la posición o cerrar el panel.",
             ));
         let mut r = r;
         if handle.dragged() || handle.drag_stopped() {
@@ -637,7 +637,7 @@ impl LayoutState {
                         if !floating {
                             offset.x = (offset.x * size.x / r.width())
                                 .max(CORNER + 1.)
-                                .min(size.x - CORNER - 21.);
+                                .min(size.x - CORNER - 1.);
                             offset.y = (offset.y + TOP_EDGE).clamp(TOP_EDGE + 1., height - 1.);
                         }
                         offset
@@ -686,38 +686,6 @@ impl LayoutState {
             header,
             floating || handle.dragged() || handle.drag_stopped(),
         );
-        if floating && !handle.dragged() {
-            let close = Rect::from_min_size(pos2(title.right(), title.top()), Vec2::splat(20.));
-            let hit = ui
-                .interact(close, ui.id().with("close"), Sense::click())
-                .on_hover_text(format!(
-                    "{} {} · {} → {}",
-                    tr("Cerrar"),
-                    tr(PANEL_NAMES[id]),
-                    tr("Vista"),
-                    tr("Paneles")
-                ));
-            if ui.rect_contains_pointer(r) {
-                let fill = if hit.hovered() {
-                    Color32::from_rgb(198, 53, 61)
-                } else {
-                    bg
-                };
-                ui.painter().rect_filled(close, 0., fill);
-                icons::draw_in(
-                    ui.painter(),
-                    "menus/close",
-                    close.center(),
-                    close,
-                    pixel::legible(ui.visuals().text_color(), fill),
-                );
-            }
-            if hit.clicked() {
-                self.hidden[id] = true;
-                self.dirty = true;
-                ui.ctx().request_repaint();
-            }
-        }
         let horizontal = TITLES[id].is_empty();
         let grip = if horizontal {
             title.center().round()
@@ -771,6 +739,13 @@ impl LayoutState {
                     self.dirty = true;
                     ui.close_menu();
                 }
+            }
+            ui.separator();
+            if ui.button(tr("Cerrar panel")).clicked() {
+                self.hidden[id] = true;
+                self.dirty = true;
+                ui.close_menu();
+                ui.ctx().request_repaint();
             }
         });
         if r.height() > 44. {
@@ -1132,7 +1107,7 @@ fn dock_junction_moves_both_dividers() {
 }
 
 #[test]
-fn floating_close_follows_panel_hover() {
+fn floating_panels_have_no_close_button() {
     let ctx = Context::default();
     let mut layout = LayoutState::default();
     layout.windows[1] = [350., 150., 220., 260.];
@@ -1155,7 +1130,7 @@ fn floating_close_follows_panel_hover() {
     };
     has_close(Pos2::ZERO);
     assert!(!has_close(Pos2::ZERO));
-    assert!(has_close(pos2(400., 300.)));
+    assert!(!has_close(pos2(400., 300.)));
     assert!(!has_close(pos2(790., 300.)));
 }
 
@@ -1166,37 +1141,49 @@ fn floating_panel_close_can_be_reversed_without_losing_position() {
     let window = [260., 170., 224., 260.];
     layout.windows[1] = window;
     layout.side[1] = FLOAT;
-    let pos = pos2(260. + 224. - CORNER - 10., 170. + TOP_EDGE + 10.);
-    let frame = |layout: &mut LayoutState, pressed: Option<bool>| {
+    let header = pos2(360., 170. + TOP_EDGE + 10.);
+    let frame = |layout: &mut LayoutState, pos, button, pressed: Option<bool>| {
         let mut events = vec![Event::PointerMoved(pos)];
         if let Some(pressed) = pressed {
             events.push(Event::PointerButton {
                 pos,
                 pressed,
-                button: PointerButton::Primary,
+                button,
                 modifiers: Modifiers::NONE,
             });
         }
         let mut shown = false;
-        let _ = ctx.run(
+        let out = ctx.run(
             RawInput {
                 events,
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200., 800.))),
                 ..Default::default()
             },
             |ctx| {
                 layout.show(ctx, false, |id, _, _| shown |= id == 1);
             },
         );
-        shown
+        let close = out.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.job.text == tr("Cerrar panel") => {
+                Some(s.shape.visual_bounding_rect().center())
+            }
+            _ => None,
+        });
+        (shown, close)
     };
-    frame(&mut layout, None);
-    frame(&mut layout, None);
-    frame(&mut layout, Some(true));
-    frame(&mut layout, Some(false));
+    for pressed in [None, None, Some(true), Some(false), None] {
+        frame(&mut layout, header, PointerButton::Secondary, pressed);
+    }
+    let close = frame(&mut layout, header, PointerButton::Secondary, None)
+        .1
+        .unwrap();
+    for pressed in [None, Some(true), Some(false)] {
+        frame(&mut layout, close, PointerButton::Primary, pressed);
+    }
     assert!(layout.dirty && layout.hidden[1]);
-    assert!(!frame(&mut layout, None));
+    assert!(!frame(&mut layout, header, PointerButton::Primary, None).0);
     layout.hidden[1] = false;
-    assert!(frame(&mut layout, None));
+    assert!(frame(&mut layout, header, PointerButton::Primary, None).0);
     assert_eq!(layout.side[1], FLOAT);
     assert_eq!(layout.windows[1], window);
 }

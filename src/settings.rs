@@ -493,13 +493,13 @@ fn theme_color(ui: &mut Ui, rgb: &mut [u8; 3]) {
             }
             ui.horizontal(|ui| {
                 ui.label("Hex");
-                if ui
-                    .add(
-                        TextEdit::singleline(&mut code)
-                            .desired_width(108.)
-                            .char_limit(7),
-                    )
-                    .changed()
+                if pixel::primary_field(
+                    ui,
+                    TextEdit::singleline(&mut code)
+                        .desired_width(108.)
+                        .char_limit(7),
+                )
+                .changed()
                 {
                     let digits = code.trim_start_matches('#');
                     if digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit()) {

@@ -272,13 +272,13 @@ impl Outline {
             let (r, _) = ui.allocate_exact_size(Vec2::splat(28.), Sense::hover());
             palette::swatch(ui, r, self.options.color);
             ui.label("Hex");
-            if ui
-                .add(
-                    TextEdit::singleline(&mut self.hex)
-                        .char_limit(9)
-                        .desired_width(126.),
-                )
-                .changed()
+            if pixel::primary_field(
+                ui,
+                TextEdit::singleline(&mut self.hex)
+                    .char_limit(9)
+                    .desired_width(126.),
+            )
+            .changed()
             {
                 if let Some(color) = palette::parse_hex(&self.hex) {
                     self.options.color = color;

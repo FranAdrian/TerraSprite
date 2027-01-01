@@ -45,7 +45,11 @@ impl Editor {
             ui.separator();
             ui.horizontal(|ui| {
                 ui.label(tr("Ancho"));
-                ui.add(DragValue::new(&mut w).range(1..=2048).suffix(" px"));
+                let opening = ui.ctx().read_response(ui.next_auto_id()).is_none();
+                let width = ui.add(DragValue::new(&mut w).range(1..=2048).suffix(" px"));
+                if opening {
+                    pixel::focus_field(&width, w.to_string().len());
+                }
                 ui.label(tr("Alto"));
                 ui.add(DragValue::new(&mut h).range(1..=2048).suffix(" px"));
             });

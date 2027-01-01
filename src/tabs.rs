@@ -605,7 +605,11 @@ impl App {
         match self.page {
             Page::Home => self.scan(),
             Page::Canvas(i) => {
-                self.tabs[i].editor.resume(ctx);
+                let editor = &mut self.tabs[i].editor;
+                editor.resume(ctx);
+                if let Some(colors) = self.tab_colors {
+                    editor.set_click_colors(colors);
+                }
                 self.tab_bar.reveal = true;
             }
             Page::Explorer(_) => {}
@@ -661,6 +665,10 @@ impl App {
         });
         let mut editor = Editor::open(lib, key, ctx)?;
         editor.defaults(&self.prefs.canvas);
+        // Start a fresh workspace with the pair saved by the first project.
+        if self.tabs.is_empty() {
+            self.tab_colors = Some(editor.click_colors());
+        }
         self.tabs.push(Tab { project, editor });
         self.navigate(ctx, Page::Canvas(self.tabs.len() - 1));
         Ok(())
@@ -1403,6 +1411,40 @@ mod tests {
             assert_eq!(app.editor().unwrap().available(27), key == Key::Y);
             assert_eq!(app.any_dirty(), key == Key::Y);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn both_click_colors_follow_the_active_document() -> Result<()> {
+        let ctx = Context::default();
+        let mut app = App::new(&ctx);
+        let dir = std::env::temp_dir().join(format!("ts-tab-colors-{}", std::process::id()));
+        app.root = dir.join("packs");
+        app.state = dir.join("data");
+        app.source = dir.join("src");
+        app.author = "Test".into();
+        app.title = "A".into();
+        let a = app.create()?;
+        app.title = "B".into();
+        let b = app.create()?;
+        app.open_canvas(&ctx, a.clone(), ICON.into())?;
+        let first = [[20, 40, 90, 255], [200, 50, 40, 80]];
+        app.tabs[0].editor.set_click_colors(first);
+        frame(&mut app, &ctx, vec![]);
+        app.navigate(&ctx, Page::Home);
+        app.open_canvas(&ctx, b, ICON.into())?;
+        assert_eq!(app.editor().unwrap().click_colors(), first);
+        let second = [[200, 100, 30, 205], [0; 4]];
+        app.tabs[1].editor.set_click_colors(second);
+        frame(&mut app, &ctx, vec![]);
+        app.navigate(&ctx, Page::Canvas(0));
+        assert_eq!(app.editor().unwrap().click_colors(), second);
+        frame(&mut app, &ctx, vec![]);
+        app.finish_close(&ctx, Close::Tab(0));
+        assert_eq!(app.editor().unwrap().click_colors(), second);
+        app.finish_close(&ctx, Close::Tab(0));
+        app.open_canvas(&ctx, a, ICON.into())?;
+        assert_eq!(app.editor().unwrap().click_colors(), second);
         Ok(())
     }
 

@@ -123,7 +123,16 @@ impl Editor {
                 selection: Arc::downgrade(&self.tools.mask),
             });
         }
-        let hover = self.tools.hover.as_ref().unwrap();
+        self.paint_region(painter, rect, cell);
+    }
+
+    // Both views use the same cached mask and animation clock.
+    pub(in crate::editor) fn paint_region(&self, painter: &Painter, rect: Rect, cell: Cell) {
+        let Some(hover) = &self.tools.hover else {
+            return;
+        };
+        let ctx = painter.ctx();
+        let time = ctx.input(|i| i.time);
         let tint = if self.tool == 2 {
             let [r, g, b, a] = self.ink;
             let phase = (time - hover.started) * std::f64::consts::TAU / 2.8;
@@ -142,7 +151,8 @@ impl Editor {
             }
         };
         // One texel per logical cell. Clip the last partial row/column on odd frames.
-        let extent = hover.texture.size_vec2() * (self.zoom * self.step as f32);
+        let scale = rect.size() / vec2(cell.w as f32, cell.h as f32);
+        let extent = hover.texture.size_vec2() * self.step as f32 * scale;
         painter.with_clip_rect(rect).image(
             hover.texture.id(),
             Rect::from_min_size(rect.min, extent),
@@ -271,8 +281,21 @@ fn inactive_layer_notice_and_hover_follow_the_pointer() -> Result<()> {
     };
     let at = pos2(512., 320.);
     frame(&mut e, at);
-    frame(&mut e, at);
-    assert!(e.tools.hover.is_some());
+    let out = frame(&mut e, at);
+    let texture = e.tools.hover.as_ref().unwrap().texture.id();
+    let overlays: Vec<_> = out
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Mesh(mesh) if mesh.texture_id == texture => {
+                Some((mesh.calc_bounds(), mesh.vertices[0].color))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(overlays.len(), 2);
+    assert_ne!(overlays[0].0, overlays[1].0);
+    assert_eq!(overlays[0].1, overlays[1].1);
     for (visible, locked, label) in [
         (true, true, "Capa bloqueada"),
         (false, true, "Capa oculta y bloqueada"),

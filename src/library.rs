@@ -353,7 +353,8 @@ impl Library {
                 ui.visuals().text_color(),
             ));
             const CLEAR_WIDTH: i8 = 26;
-            let field = ui.add(
+            let field = pixel::text_field(
+                ui,
                 TextEdit::singleline(&mut self.query)
                     .hint_text(tr("ID, nombre o archivo"))
                     .desired_width(196.)

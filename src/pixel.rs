@@ -652,16 +652,58 @@ pub fn auto_contrast(ctx: &Context) -> bool {
         .unwrap_or(true)
 }
 
+/// Focus the main field once, when its dialog appears. Subsequent frames must
+/// leave the caret and keyboard focus where the user placed them.
+pub fn primary_field(ui: &mut Ui, edit: TextEdit<'_>) -> Response {
+    let id = ui.make_persistent_id("primary-field");
+    let opening = ui.ctx().read_response(id).is_none();
+    let field = edit.id(id).show(ui);
+    if opening {
+        focus_field(&field.response, field.galley.job.text.chars().count());
+    }
+    text_cursor(field.response)
+}
+
+pub fn focus_field(field: &Response, length: usize) {
+    field.request_focus();
+    let mut state = TextEdit::load_state(&field.ctx, field.id).unwrap_or_default();
+    state
+        .cursor
+        .set_char_range(Some(egui::text::CCursorRange::two(
+            egui::text::CCursor::new(0),
+            egui::text::CCursor::new(length),
+        )));
+    state.store(&field.ctx, field.id);
+}
+
+pub fn text_field(ui: &mut Ui, edit: TextEdit<'_>) -> Response {
+    text_cursor(ui.add(edit))
+}
+
+// DragValue also uses TextEdit while typing. Only actual text fields (names,
+// descriptions, search and hex codes) should change the system cursor.
+fn text_cursor(response: Response) -> Response {
+    if response.hovered() {
+        response
+            .ctx
+            .data_mut(|data| data.insert_temp(Id::new("text-cursor"), true));
+    }
+    response
+}
+
 pub fn install(ctx: &Context) {
     ctx.on_end_pass(
         "pixel controls",
         std::sync::Arc::new(|ctx| {
-            // Keep native action links and use the arrow for other controls, including
-            // egui's built-in drag values. Canvas tools draw their own cursor.
+            let text = ctx
+                .data_mut(|d| d.remove_temp::<bool>(Id::new("text-cursor")))
+                .unwrap_or(false);
             ctx.output_mut(|out| {
-                if !matches!(out.cursor_icon, CursorIcon::None | CursorIcon::PointingHand) {
-                    out.cursor_icon = CursorIcon::Default;
-                }
+                out.cursor_icon = match out.cursor_icon {
+                    CursorIcon::None | CursorIcon::PointingHand => out.cursor_icon,
+                    CursorIcon::Text if text => CursorIcon::Text,
+                    _ => CursorIcon::Default,
+                };
             });
             let mut layers = ctx.memory(|m| m.layer_ids().collect::<Vec<_>>());
             if !layers.contains(&LayerId::background()) {

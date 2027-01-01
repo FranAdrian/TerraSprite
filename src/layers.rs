@@ -164,6 +164,12 @@ impl Editor {
         let mut command = None;
         let mut toggle = None;
         let enabled = self.can_run(Visibility);
+        // egui's double-click count is global, including clicks on other widgets.
+        let previous = if ui.input(|i| i.pointer.any_released()) {
+            self.last_layer_click.take()
+        } else {
+            None
+        };
         let cell = self.cell(self.frame);
         let thumbnails = !panels.hide_layer_thumbnails;
         self.layer_thumbnails.resize_with(
@@ -302,8 +308,18 @@ impl Editor {
                 self.stack.active = i;
                 ui.ctx().request_repaint();
             }
-            if hit.double_clicked() {
-                command = Some(LayerProperties);
+            if hit.clicked()
+                && hit
+                    .interact_pointer_pos()
+                    .is_some_and(|p| rect.intersect(viewport).contains(p))
+            {
+                let now = ui.input(|input| input.time);
+                let delay = ui.ctx().options(|o| o.input_options.max_double_click_delay);
+                if previous.is_some_and(|(row, time)| row == i && now - time < delay) {
+                    command = Some(LayerProperties);
+                } else {
+                    self.last_layer_click = Some((i, now));
+                }
             }
             hit.context_menu(|ui| {
                 ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
@@ -688,6 +704,96 @@ mod tests {
         assert_eq!(e.stack.layers[0].name, "Capa 17 copia");
         click(&ctx, &mut e, delete);
         assert_eq!(e.stack.layers.len(), 17);
+        Ok(())
+    }
+
+    #[test]
+    fn double_click_requires_two_clicks_in_the_same_layer_content() -> Result<()> {
+        let ctx = Context::default();
+        let mut e = editor(&ctx)?;
+        e.layer_command(NewLayer);
+        frame(&ctx, &mut e, vec![]);
+        let y = CELL * 1.5 + pixel::UNIT;
+        let name = pos2(120., y);
+        for other in [
+            pos2(320., y),
+            pos2(CELL / 2., y),
+            pos2(y, y),
+            pos2(120., CELL / 2.),
+        ] {
+            click(&ctx, &mut e, other);
+            click(&ctx, &mut e, name);
+            assert!(e.edit_dialog.is_none());
+        }
+        click(&ctx, &mut e, name);
+        assert!(matches!(
+            e.edit_dialog,
+            Some(commands::Dialog::Layer { .. })
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn layer_properties_focus_name_once_and_use_text_cursor() -> Result<()> {
+        let ctx = Context::default();
+        let mut e = editor(&ctx)?;
+        e.layer_command(LayerProperties);
+        let dialog = |e: &mut Editor, events| {
+            ctx.run(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(960., 640.))),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| e.command_dialog(ctx, &settings::CanvasPrefs::default()),
+            )
+        };
+        // Let the modal finish measuring and centering before targeting its field.
+        for _ in 0..3 {
+            dialog(&mut e, vec![]);
+        }
+        assert!(ctx.wants_keyboard_input());
+        let id = ctx.memory(|m| m.focused()).unwrap();
+        let pos = ctx.read_response(id).unwrap().rect.center();
+        let out = dialog(&mut e, vec![Event::PointerMoved(pos)]);
+        assert_eq!(out.platform_output.cursor_icon, CursorIcon::Text);
+        dialog(&mut e, vec![Event::Text("Capa".into())]);
+        dialog(&mut e, vec![Event::Text(" nueva".into())]);
+        assert!(
+            matches!(&e.edit_dialog, Some(commands::Dialog::Layer { name,.. }) if name == "Capa nueva")
+        );
+        ctx.memory_mut(|m| m.surrender_focus(id));
+        dialog(&mut e, vec![]);
+        assert!(!ctx.wants_keyboard_input());
+        Ok(())
+    }
+
+    #[test]
+    fn canvas_size_focuses_width_but_keeps_numeric_cursor() -> Result<()> {
+        let ctx = Context::default();
+        let mut e = editor(&ctx)?;
+        e.request_size();
+        let dialog = |e: &mut Editor, events| {
+            ctx.run(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(960., 640.))),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| e.size_dialog(ctx),
+            )
+        };
+        for _ in 0..4 {
+            dialog(&mut e, vec![]);
+        }
+        let id = ctx.memory(|m| m.focused()).unwrap();
+        let pos = ctx.read_response(id).unwrap().rect.center();
+        let out = dialog(
+            &mut e,
+            vec![Event::PointerMoved(pos), Event::Text("42".into())],
+        );
+        assert_eq!(out.platform_output.cursor_icon, CursorIcon::Default);
+        assert_eq!(e.resize.unwrap().0, 42);
         Ok(())
     }
 

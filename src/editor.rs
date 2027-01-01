@@ -67,6 +67,7 @@ pub struct Editor {
     sample_edit: Option<palette::SampleEdit>,
     drag_sample: Option<usize>,
     layer_reorder: Option<usize>,
+    last_layer_click: Option<(usize, f64)>,
     reveal_layer: bool,
     layer_thumbnails: Vec<Option<layers::LayerThumbnail>>,
     pub palette_action: Option<PaletteAction>,
@@ -125,6 +126,14 @@ impl Editor {
     pub fn reset_panels(&mut self) {
         self.dock.reset();
     }
+    pub fn click_colors(&self) -> [palettes::Color; 2] {
+        [self.ink, self.secondary]
+    }
+
+    pub fn set_click_colors(&mut self, colors: [palettes::Color; 2]) {
+        [self.ink, self.secondary] = colors;
+    }
+
     pub fn resume(&mut self, ctx: &Context) {
         self.dock = dock::LayoutState::load();
         // Keep the current shelf on read failure and report it on explicit use.
@@ -133,6 +142,7 @@ impl Editor {
         self.panning = false;
         self.drag_sample = None;
         self.layer_reorder = None;
+        self.last_layer_click = None;
         self.last = None;
         self.pencil.reset();
     }
@@ -273,6 +283,7 @@ impl Editor {
             sample_edit: None,
             drag_sample: None,
             layer_reorder: None,
+            last_layer_click: None,
             reveal_layer: true,
             layer_thumbnails: Vec::new(),
             palette_action: None,
@@ -427,6 +438,7 @@ impl Editor {
             layout.prepare(ctx, self, lib);
         }
         let mut timeline_result = Ok(());
+        let mut preview_target = None;
         layout.show(ctx, animated, |id, ui, panels| match id {
             0 => {
                 ui.spacing_mut().item_spacing.y = 4.;
@@ -472,7 +484,7 @@ impl Editor {
             1 => palette |= self.palette_panel(ui, lib, panels),
             2 => palette |= self.colors(ui, lib),
             3 => self.layers(ui, panels, keys),
-            4 => self.preview_panel(ui, &keys.canvas),
+            4 => preview_target = Some(self.preview_panel(ui, &keys.canvas)),
             _ => timeline_result = self.timeline(ui, keys, previous),
         });
         self.dock = layout;
@@ -677,6 +689,11 @@ impl Editor {
                     if matches!(self.tool, 2 | 6) && hovering && (self.tool == 6 || self.editable())
                     {
                         self.preview_region(&painter, rect, cell, (x / self.step, y / self.step));
+                        if self.tool == 2 {
+                            if let Some((panel, area)) = &preview_target {
+                                self.paint_region(panel, *area, cell);
+                            }
+                        }
                         previewing = true;
                     } else if self.tool < 2 && !self.pencil.joining {
                         let at = (x / self.step, y / self.step);
@@ -695,7 +712,7 @@ impl Editor {
                             cell,
                             &points,
                             color,
-                            !joining,
+                            !joining && hovering,
                             &keys.canvas,
                         );
                         if joining && (primary || right) {
@@ -846,7 +863,7 @@ impl Editor {
             .inner?;
         self.command_dialog(ctx, &keys.canvas);
         self.confirm_brush_delete(ctx)?;
-        let colors = [self.ink, self.secondary];
+        let colors = self.click_colors();
         if colors != self.saved_colors && !ctx.input(|i| i.pointer.any_down()) {
             model::atomic(
                 &lib.state.join("brush-colors.json"),
@@ -1210,6 +1227,26 @@ fn selection_mouse_gestures_and_tool_shortcuts() -> Result<()> {
         assert!(!outlined(&frame(&mut e, vec![], Modifiers::NONE)));
         e.clear_selection();
         frame(&mut e, vec![Event::PointerMoved(end)], Modifiers::NONE);
+    }
+    for tool in [0, 1] {
+        e.choose_tool(tool);
+        let has_edge = |out: &FullOutput| {
+            out.shapes.iter().any(|s| {
+                matches!(&s.shape, Shape::LineSegment { points, stroke }
+                if stroke.width == 3. && stroke.color == Color32::BLACK
+                && points[0].distance(points[1]) == pitch)
+            })
+        };
+        let out = frame(&mut e, vec![Event::PointerMoved(pos)], Modifiers::NONE);
+        assert!(has_edge(&out), "tool {tool}");
+        let down = frame(&mut e, vec![primary(pos, true)], Modifiers::NONE);
+        assert!(!has_edge(&down));
+        assert!(!has_edge(&frame(
+            &mut e,
+            vec![Event::PointerMoved(end)],
+            Modifiers::NONE
+        )));
+        frame(&mut e, vec![primary(end, false)], Modifiers::NONE);
     }
     for mode in [0, 1, 2] {
         e.choose_tool(0);

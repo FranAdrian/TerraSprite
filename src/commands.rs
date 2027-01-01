@@ -198,6 +198,7 @@ impl Editor {
         if !self.can_run(command) {
             return;
         }
+        self.last_layer_click = None;
         if command == LayerProperties {
             let layer = &self.stack.layers[self.stack.active];
             self.edit_dialog = Some(Dialog::Layer {
@@ -490,7 +491,7 @@ impl Editor {
                 Dialog::Layer { name, opacity } => {
                     ui.heading(tr("Propiedades de la capa"));
                     ui.label(tr("Nombre"));
-                    let field = ui.add(TextEdit::singleline(name).desired_width(f32::INFINITY));
+                    let field = pixel::primary_field(ui, TextEdit::singleline(name).desired_width(f32::INFINITY));
                     crate::pixel::slider(ui, opacity, 0., 100., tr("Opacidad"), "%");
                     let alpha = (*opacity * 2.55).round() as u8;
                     let layer = &self.stack.layers[self.stack.active];
@@ -551,7 +552,7 @@ impl Editor {
                 }
                 Dialog::Text{value,height}=>{
                     close |= pixel::dialog_title(ui,tr("Insertar texto"));
-                    ui.add(TextEdit::singleline(value).char_limit(128).hint_text(tr("Texto")));
+                    pixel::primary_field(ui, TextEdit::singleline(value).char_limit(128).hint_text(tr("Texto")));
                     ui.add(DragValue::new(height).range(5..=96).prefix(format!("{}  ",tr("Tamaño"))));
                     let points=glyphs(value,*height);
                     let (w,h)=self.dims(self.cell(self.frame));

@@ -25,7 +25,6 @@ struct Prompt {
     rename: bool,
     name: String,
     original: String,
-    focus: bool,
 }
 
 pub struct Layouts {
@@ -117,7 +116,6 @@ impl Layouts {
                     rename,
                     original: name.clone(),
                     name,
-                    focus: true,
                 });
             }
             LayoutAction::Load(i) => {
@@ -171,15 +169,13 @@ impl Layouts {
             } else {
                 tr("Guardar distribución")
             });
-            let name = ui.add(
+            pixel::primary_field(
+                ui,
                 TextEdit::singleline(&mut p.name)
                     .desired_width(f32::INFINITY)
                     .char_limit(48)
                     .hint_text(tr("Nombre de la distribución")),
             );
-            if std::mem::take(&mut p.focus) {
-                name.request_focus();
-            }
             let duplicate = self.duplicate(&p.name, p.rename);
             if duplicate {
                 ui.label(tr("Ya existe una distribución con ese nombre."));

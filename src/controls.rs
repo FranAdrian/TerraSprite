@@ -244,7 +244,11 @@ impl Editor {
             });
     }
 
-    pub(super) fn preview_panel(&mut self, ui: &mut Ui, canvas: &settings::CanvasPrefs) {
+    pub(super) fn preview_panel(
+        &mut self,
+        ui: &mut Ui,
+        canvas: &settings::CanvasPrefs,
+    ) -> (Painter, Rect) {
         let cell = self.cell(self.frame);
         let size = vec2(cell.w as f32, cell.h as f32);
         ui.spacing_mut().slider_width = (ui.available_width() - 90.).max(42.);
@@ -275,6 +279,7 @@ impl Editor {
         checker(&painter, rect.intersect(area), area.min, canvas);
         painter.image(self.texture.id(), rect, self.uv(cell), Color32::WHITE);
         res.on_hover_text(tr("Rueda: zoom · Arrastrar: mover · Doble clic: ajustar"));
+        (painter, rect)
     }
 }
 

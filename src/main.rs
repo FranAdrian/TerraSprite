@@ -79,6 +79,7 @@ struct App {
     libraries: std::collections::HashMap<PathBuf, Library>,
     page: Page,
     tabs: Vec<Tab>,
+    tab_colors: Option<[palettes::Color; 2]>,
     tab_bar: tabs::TabBar,
     new: bool,
     new_initial: Option<(String, String)>,
@@ -164,6 +165,7 @@ impl App {
             libraries: Default::default(),
             page: Page::Home,
             tabs: vec![],
+            tab_colors: None,
             tab_bar: tabs::TabBar::default(),
             new: false,
             new_initial: None,
@@ -352,6 +354,7 @@ impl App {
             if let Some(i) = active {
                 let editor = &mut self.tabs[i].editor;
                 editor.show(ctx, lib, &self.prefs, shortcut)?;
+                self.tab_colors = Some(editor.click_colors());
                 editor.size_dialog(ctx);
                 self.layouts.dialog(ctx, editor)?;
                 if self.tab_bar.dragging() {
@@ -528,9 +531,9 @@ if ui.add_enabled(!lib.edited.is_empty(),Button::new(tr("Abrir Terraria en Steam
                 ui.set_width(350.);
                 ui.heading(tr("Nuevo proyecto"));
                 ui.label(tr("Nombre del paquete"));
-                ui.text_edit_singleline(&mut self.title);
+                pixel::primary_field(ui, TextEdit::singleline(&mut self.title));
                 ui.label(tr("Autor público"));
-                ui.text_edit_singleline(&mut self.author);
+                pixel::text_field(ui, TextEdit::singleline(&mut self.author));
                 ui.horizontal(|ui| {
                     create = action(ui, tr("Crear y abrir").into());
                     if ui.button(tr("Cancelar")).clicked() {

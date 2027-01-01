@@ -212,7 +212,7 @@ impl App {
                 Choice::Restore(_,title)=>{
                     ui.heading(tr("Restaurar proyecto"));
                     ui.label(tr("Nombre en Mis proyectos"));
-                    ui.add(TextEdit::singleline(title).desired_width(f32::INFINITY));
+                    pixel::primary_field(ui, TextEdit::singleline(title).desired_width(f32::INFINITY));
                     let dst=self.root.join(format!("TerraSprite-{}",title.trim()));
                     let valid=projects::valid(title.trim());
                     let conflict=valid && (dst.exists() || self.data_for(&dst).exists());

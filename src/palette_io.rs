@@ -10,6 +10,8 @@ pub enum PaletteAction {
     Rename,
     Duplicate,
     Delete,
+    SortHue,
+    SortSaturation,
     Generate,
     Import,
     Export(&'static str),
@@ -36,6 +38,14 @@ impl PaletteAction {
             }
         }
         ui.separator();
+        ui.menu_button(tr("Ordenar colores"), |ui| {
+            if ui.button("HUE").clicked() {
+                action = Some(Self::SortHue);
+            }
+            if ui.button(tr("Saturación")).clicked() {
+                action = Some(Self::SortSaturation);
+            }
+        });
         if ui
             .button(tr("Generar desde la textura…"))
             .on_hover_text(tr(
@@ -67,6 +77,38 @@ impl PaletteAction {
     }
 }
 
+fn sort_colors(colors: &mut [Color], by_hue: bool) {
+    // Use the same HSV conversion as the color editor. Stable ties keep the
+    // user's ordering, including swatches that differ only in alpha.
+    colors.sort_by_cached_key(|&[r, g, b, _]| {
+        let hsv = egui::ecolor::Hsva::from_srgb([r, g, b]);
+        let value = if by_hue {
+            if hsv.s == 0. {
+                2.
+            } else {
+                hsv.h
+            }
+        } else {
+            hsv.s
+        };
+        value.to_bits()
+    });
+}
+
+#[test]
+fn swatches_sort_stably_with_achromatic_colors_last_by_hue() {
+    let red = [255, 0, 0, 100];
+    let green = [0, 255, 0, 255];
+    let blue = [0, 0, 255, 255];
+    let gray = [55, 55, 55, 255];
+    let pale = [255, 190, 190, 255];
+    let mut colors = [blue, gray, red, green, pale];
+    sort_colors(&mut colors, true);
+    assert_eq!(colors, [red, pale, green, blue, gray]);
+    sort_colors(&mut colors, false);
+    assert_eq!(colors, [gray, pale, red, green, blue]);
+}
+
 pub(super) struct Incoming {
     title: &'static str,
     colors: Vec<Color>,
@@ -76,7 +118,6 @@ pub(super) enum Prompt {
     Name {
         value: String,
         colors: Option<Vec<Color>>,
-        focus: bool,
     },
     Delete,
 }
@@ -91,11 +132,7 @@ impl Prompt {
         } else {
             book.current().name.clone()
         };
-        Self::Name {
-            value,
-            colors,
-            focus: true,
-        }
+        Self::Name { value, colors }
     }
 
     fn show(&mut self, ctx: &Context, book: &mut Palettes) -> (bool, bool) {
@@ -116,30 +153,17 @@ impl Prompt {
                     }
                     (tr("Sí, eliminar"), true)
                 }
-                Self::Name {
-                    value,
-                    colors,
-                    focus,
-                } => {
+                Self::Name { value, colors } => {
                     let rename = colors.is_none();
                     ui.heading(if rename {
                         tr("Renombrar paleta")
                     } else {
                         tr("Nueva paleta")
                     });
-                    let mut edit = TextEdit::singleline(value)
-                        .desired_width(f32::INFINITY)
-                        .show(ui);
-                    if std::mem::take(focus) {
-                        edit.response.request_focus();
-                        edit.state
-                            .cursor
-                            .set_char_range(Some(egui::text::CCursorRange::two(
-                                egui::text::CCursor::new(0),
-                                egui::text::CCursor::new(value.chars().count()),
-                            )));
-                        edit.state.store(ctx, edit.response.id);
-                    }
+                    pixel::primary_field(
+                        ui,
+                        TextEdit::singleline(value).desired_width(f32::INFINITY),
+                    );
                     let valid = book.available(value, rename);
                     if !valid {
                         ui.label(if value.trim().is_empty() {
@@ -301,6 +325,14 @@ impl Editor {
                     });
                     ctx.request_repaint();
                     return Ok(false);
+                }
+                SortHue | SortSaturation => {
+                    sort_colors(
+                        &mut lib.palettes.current_mut().colors,
+                        matches!(action, SortHue),
+                    );
+                    ctx.request_repaint();
+                    return Ok(true);
                 }
                 Generate => {
                     let colors = texture_colors(&self.flat);

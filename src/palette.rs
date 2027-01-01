@@ -131,8 +131,7 @@ impl SampleEdit {
         }
         ui.horizontal(|ui| {
             ui.label("Hex");
-            if ui
-                .add(TextEdit::singleline(&mut self.code).desired_width(124.))
+            if pixel::primary_field(ui, TextEdit::singleline(&mut self.code).desired_width(124.))
                 .changed()
             {
                 if let Some(color) = parse_hex(&self.code) {

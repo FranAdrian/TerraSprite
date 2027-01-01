@@ -128,10 +128,14 @@ impl PackInfo {
 
     fn fields(&mut self, ui: &mut Ui) {
         ui.label(tr("Autor público"));
-        ui.add(TextEdit::singleline(&mut self.author).desired_width(f32::INFINITY));
+        pixel::text_field(
+            ui,
+            TextEdit::singleline(&mut self.author).desired_width(f32::INFINITY),
+        );
         ui.label(tr("Descripción"));
         ScrollArea::vertical().max_height(108.).show(ui, |ui| {
-            ui.add(
+            pixel::text_field(
+                ui,
                 TextEdit::multiline(&mut self.description)
                     .desired_rows(3)
                     .desired_width(f32::INFINITY),
@@ -555,7 +559,7 @@ impl App {
                     ui.heading(format!("{label} proyecto"));
                 }
                 ui.label(tr("Nombre del proyecto"));
-                ui.add(TextEdit::singleline(&mut prompt.draft.name).desired_width(f32::INFINITY));
+                pixel::primary_field(ui, TextEdit::singleline(&mut prompt.draft.name).desired_width(f32::INFINITY));
                 if prompt.op == EditInfo {
                     prompt.draft.fields(ui);
                     if !valid(prompt.draft.name.trim()) || prompt.draft.author.trim().is_empty() {
