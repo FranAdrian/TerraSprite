@@ -8,6 +8,7 @@ pub(super) struct Snapshot {
     pub(super) stack: Stack,
     pub(super) mask: Arc<Mask>,
     under: Option<Stack>,
+    paste: Option<tools::transform::Floating>,
     frame: u32,
     layout: (u32, u32, u32),
     step: u32,
@@ -19,6 +20,7 @@ impl Editor {
             stack,
             mask: self.tools.mask.clone(),
             under: self.tools.under.clone(),
+            paste: self.tools.paste.clone(),
             frame: self.frame,
             layout: self.layout,
             // During a grid change the existing mask is still in the old units.
@@ -52,7 +54,7 @@ impl Editor {
     }
 
     pub(super) fn clear_selection(&mut self) {
-        if !self.tools.mask.is_empty() {
+        if !self.tools.mask.is_empty() || self.tools.paste.is_some() {
             self.record(self.stack.clone());
         }
         self.tools.clear();
@@ -66,7 +68,10 @@ impl Editor {
         let to = if redo { &mut self.undo } else { &mut self.redo };
         to.push(current);
 
-        let selection_changed = !self.tools.mask.is_empty() || !target.mask.is_empty();
+        let selection_changed = !self.tools.mask.is_empty()
+            || !target.mask.is_empty()
+            || target.paste.is_some()
+            || self.tools.paste.is_some();
         self.tools.clear();
         self.last = None;
         self.play = false;
@@ -84,9 +89,10 @@ impl Editor {
         if selection_changed {
             self.step = target.step;
         }
-        if !target.mask.is_empty() {
+        if !target.mask.is_empty() || target.paste.is_some() {
             self.tools.mask = target.mask;
             self.tools.under = target.under;
+            self.tools.paste = target.paste;
         }
         self.tools.grid = self.step;
         self.tools.active = self.stack.active;

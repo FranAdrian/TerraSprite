@@ -56,6 +56,7 @@ pub struct Editor {
     wand: tools::ColorMatch,
     stack: Stack,
     saved_stack: Stack,
+    original_pixels: RgbaImage,
     original: TextureHandle,
     texture: TextureHandle,
     flat: RgbaImage,
@@ -182,8 +183,8 @@ impl Editor {
             4 => !self.undo.is_empty(),
             5 => !self.redo.is_empty(),
             8..=10 => self.layout.2 > 1,
-            14 => !self.play && !self.compare,
-            27 => !self.tools.mask.is_empty() && !self.play,
+            14 => !self.play,
+            27 => (!self.tools.mask.is_empty() || self.tools.paste.is_some()) && !self.play,
             28 => self.editable() && !self.tools.mask.is_empty(),
             12 => self.original.size() == self.texture.size(),
             i if i >= settings::LABELS.len() => EXTRA
@@ -231,7 +232,7 @@ impl Editor {
             );
             Stack::restore(&lib.layers(&key), image)?
         } else {
-            Stack::new(base)
+            Stack::new(base.clone())
         };
         let mut layout = detected;
         let mut fps = 8;
@@ -272,6 +273,7 @@ impl Editor {
             wand: Default::default(),
             saved_stack: stack.clone(),
             stack,
+            original_pixels: base,
             original,
             texture,
             flat,
@@ -338,6 +340,7 @@ impl Editor {
             self.compare = false;
         }
         self.tools.under = None;
+        self.tools.paste = None;
         // Restoring a selection can change the active layer without editing it.
         self.dirty = self.stack.w != self.saved_stack.w
             || self.stack.h != self.saved_stack.h
@@ -395,6 +398,11 @@ impl Editor {
             });
         });
 
+        let shortcut = shortcut.filter(|i| {
+            !self.compare
+                || matches!(*i, 6 | 8 | 9 | 11 | 12 | 14 | 27)
+                || *i == EditCommand::Merged.index()
+        });
         match shortcut {
             Some(27) if self.drag_sample.is_some() => self.drag_sample = None,
             Some(i @ 0..=3) => self.choose_tool(i),
@@ -474,7 +482,7 @@ impl Editor {
                             });
                             hint.push_str(tr("\nRepite el atajo o el clic para alternar."));
                         }
-                        if pixel::tool(ui, self.tool_icon(i), self.tool == i, &hint) {
+                        if pixel::tool(ui, self.tool_icon(i), if self.compare {i==3} else {self.tool == i}, &hint) && !self.compare {
                             self.choose_tool(i);
                             ctx.request_repaint();
                         }
@@ -501,8 +509,11 @@ impl Editor {
                 if self.tool != 0 || self.tools.active != self.stack.active || !self.editable() {
                     self.pencil.reset();
                 }
-                if self.tools.active != self.stack.active || !matches!(self.tool, 4..=7) {
+                if self.tools.active != self.stack.active
+                    || (self.tools.paste.is_none() && !matches!(self.tool, 4..=7))
+                {
                     self.tools.under = None;
+                    self.tools.paste = None;
                     self.tools.active = self.stack.active;
                 }
                 let (area, response) =
@@ -521,7 +532,7 @@ impl Editor {
                     && self.tools.path.is_empty()
                     && self.tools.layer_start.is_none()
                     && self.last.is_none();
-                let hand = (space || self.tool == HAND) && can_pan;
+                let hand = (space || (!self.compare && self.tool == HAND)) && can_pan;
                 if hand
                     && (response.clicked()
                         || response.is_pointer_button_down_on()
@@ -604,8 +615,9 @@ impl Editor {
                 let idle = self.tools.transform_drag.is_none()
                     && self.tools.path.is_empty()
                     && self.last.is_none();
-                let sampling =
-                    idle && self.tools.layer_start.is_none() && (mods.alt || self.tools.sampling);
+                let sampling = idle
+                    && self.tools.layer_start.is_none()
+                    && (self.compare || mods.alt || self.tools.sampling);
                 let moving = self.tools.layer_start.is_some()
                     || (idle
                         && !sampling
@@ -613,7 +625,24 @@ impl Editor {
                         && (!self.sizing_brush || left_down)
                         && !right_down
                         && !response.secondary_clicked());
-                let over = pointer.filter(|p| rect.contains(*p) && !self.compare && !self.play);
+                // Capture only drags that started in the workspace. Extend paint
+                // gestures to the nearest canvas edge, including the release frame.
+                let painting = matches!(self.tool,0..=2 | 8..=10);
+                let extend_paint = painting
+                    && !sampling
+                    && !moving
+                    && ((response.is_pointer_button_down_on() && (left_down || right_down))
+                        || response.clicked()
+                        || response.secondary_clicked()
+                        || (response.drag_stopped() && self.last.is_some()));
+                let extend_selection = self.selecting()
+                    && (!self.tools.path.is_empty()
+                        || (self.tool == 4 && response.is_pointer_button_down_on() && left_down));
+                let over = if !self.play && !self.compare && (extend_paint || extend_selection) {
+                    ctx.pointer_interact_pos().map(|p| rect.clamp(p))
+                } else {
+                    pointer.filter(|p| rect.contains(*p) && !self.play)
+                };
                 let handle = if self.tools.cancel_drag {
                     self.tools.cancel_drag = left_down;
                     true
@@ -622,7 +651,12 @@ impl Editor {
                 } else if sampling {
                     if let Some(pos) = over {
                         let v = (pos - rect.min) / self.zoom;
-                        let color = self.flat[(
+                        let source = if self.compare {
+                            &self.original_pixels
+                        } else {
+                            &self.flat
+                        };
+                        let color = source[(
                             cell.x + (v.x as u32).min(cell.w - 1),
                             cell.y + (v.y as u32).min(cell.h - 1),
                         )]
@@ -650,8 +684,10 @@ impl Editor {
                         }
                     }
                     true
-                } else if self.tool == 0 && mods.shift && self.tools.transform_drag.is_none() {
-                    // Clip a pencil segment to the selection even at its handles.
+                } else if !(self.selecting() || self.tool == 7)
+                    && self.tools.transform_drag.is_none()
+                {
+                    // The selection clips paint, but its edges must not capture strokes.
                     false
                 } else {
                     self.handles(ctx, &painter, rect, &response)
@@ -758,7 +794,9 @@ impl Editor {
                                 v / self.step as f32 - vec2(at.0 as f32 + 0.5, at.1 as f32 + 0.5);
                             // A passing corner is provisional. Explicit clicks and the
                             // final point of a drag always count, even at the cell edge.
-                            let near_center = relative.length_sq() <= 0.45_f32.powi(2)
+                            let near_center = !rect
+                                .contains(ctx.pointer_interact_pos().unwrap_or(p))
+                                || relative.length_sq() <= 0.45_f32.powi(2)
                                 || (!left_down && !right_down);
                             let color = if self.tool == 1 {
                                 [0; 4]
@@ -821,6 +859,18 @@ impl Editor {
                     );
                     paint.rect_stroke(r, 0., Stroke::new(line, Color32::WHITE), StrokeKind::Inside);
                 }
+                let notice_hover = if self.compare
+                    || (over.is_some()
+                        && !hand
+                        && !pan_gesture
+                        && !guide_active
+                        && !sampling
+                        && !ctx.input(|i| i.pointer.middle_down()))
+                {
+                    self.canvas_notice(ui, area)
+                } else {
+                    false
+                };
                 if pan_gesture {
                     if let Some(pos) = ctx.pointer_interact_pos() {
                         icons::icon_cursor(ctx, pos, "tools/hand_closed");
@@ -829,8 +879,8 @@ impl Editor {
                     if let Some(pos) = pointer {
                         icons::icon_cursor(ctx, pos, "tools/hand");
                     }
-                } else if !guide_active && (!handle || sampling || moving) {
-                    if let Some(pos) = pointer.filter(|_| !self.compare && !self.play) {
+                } else if !notice_hover && !guide_active && (!handle || sampling || moving) {
+                    if let Some(pos) = pointer.filter(|_| !self.play) {
                         let tool = if sampling {
                             3
                         } else if moving {
@@ -844,16 +894,6 @@ impl Editor {
                             self.tool_icon(if matches!(tool, 8..=10) { 0 } else { tool }),
                         );
                     }
-                }
-                if self.compare
-                    || (over.is_some()
-                        && !hand
-                        && !pan_gesture
-                        && !guide_active
-                        && !sampling
-                        && !ctx.input(|i| i.pointer.middle_down()))
-                {
-                    self.canvas_notice(ui, area);
                 }
                 self.last = next.filter(|_| {
                     ctx.input(|i| i.pointer.primary_down() || i.pointer.secondary_down())
@@ -1156,6 +1196,41 @@ fn selection_mouse_gestures_and_tool_shortcuts() -> Result<()> {
         button: PointerButton::Secondary,
         modifiers,
     };
+    let primary_click = |pos, pressed| Event::PointerButton {
+        pos,
+        pressed,
+        button: PointerButton::Primary,
+        modifiers: Modifiers::NONE,
+    };
+    frame(&mut e, vec![Event::PointerMoved(pos)], Modifiers::NONE);
+    frame(&mut e, vec![primary_click(pos, true)], Modifiers::NONE);
+    let outside = art.max + Vec2::splat(20.);
+    frame(&mut e, vec![Event::PointerMoved(outside)], Modifiers::NONE);
+    let dims = e.dims(e.cell(e.frame));
+    assert_eq!(e.tools.path.last(), Some(&(dims.0 - 1, dims.1 - 1)));
+    frame(&mut e, vec![primary_click(outside, false)], Modifiers::NONE);
+    e.clear_selection();
+    e.choose_tool(0);
+    e.ink = [71, 33, 212, 255];
+    let edge = pos2(art.left() - 10., pos.y);
+    frame(&mut e, vec![Event::PointerMoved(edge)], Modifiers::NONE);
+    frame(&mut e, vec![primary_click(edge, true)], Modifiers::NONE);
+    frame(&mut e, vec![Event::PointerMoved(pos)], Modifiers::NONE);
+    frame(&mut e, vec![primary_click(pos, false)], Modifiers::NONE);
+    for x in 0..5 {
+        assert_eq!(e.flat[(x * e.step, 4 * e.step)].0, e.ink);
+    }
+    e.history(false);
+    e.set_selection([(4, 4), (5, 4)].into_iter().collect());
+    let corner = art.min + Vec2::splat(4. * pitch + 1.);
+    frame(&mut e, vec![Event::PointerMoved(corner)], Modifiers::NONE);
+    frame(&mut e, vec![primary_click(corner, true)], Modifiers::NONE);
+    assert!(e.tools.transform_drag.is_none());
+    frame(&mut e, vec![primary_click(corner, false)], Modifiers::NONE);
+    assert_eq!(e.flat[(4 * e.step, 4 * e.step)].0, e.ink);
+    e.history(false);
+    e.clear_selection();
+    e.choose_tool(4);
     e.tools.mode = SelectionMode::Add;
     e.set_selection([(4, 4), (5, 4), (6, 4), (7, 4)].into_iter().collect());
     frame(&mut e, vec![Event::PointerMoved(pos)], Modifiers::NONE);

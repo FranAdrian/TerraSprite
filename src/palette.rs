@@ -34,9 +34,8 @@ fn draw_sample(painter: &egui::Painter, rect: Rect, [r, g, b, a]: [u8; 4]) {
 
 pub(super) fn swatch_grid(width: f32, zoom: i32) -> (usize, f32) {
     let px = pixel::UNIT;
-    let base_cols = ((width + px) / 26.).floor().max(1.);
-    let base = ((width + px) / base_cols / px).floor();
-    let pitch = (base + 2. * zoom as f32).clamp(5., ((width + px) / px).floor().max(5.)) * px;
+    // A resize only changes the wrap point. Zoom controls the square size.
+    let pitch = (26. + 4. * zoom as f32).clamp(5. * px, (width + px).max(5. * px));
     let cols = ((width + px) / pitch).floor().max(1.) as usize;
     (cols, pitch)
 }
@@ -76,40 +75,9 @@ pub(super) struct SampleEdit {
 }
 
 pub(super) fn channels(ui: &mut Ui, color: &mut [u8; 4], hue: &mut f32) {
-    use egui::ecolor::Hsva;
-    ui.horizontal(|ui| {
-        ui.label("RGB");
-        for (channel, label) in color[..3].iter_mut().zip(["R ", "G ", "B "]) {
-            ui.add(DragValue::new(channel).prefix(label).range(0..=255));
-        }
-    });
-    let hsv = Hsva::from_srgb([color[0], color[1], color[2]]);
-    let mut values = [*hue * 360., hsv.s * 100., hsv.v * 100.];
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        ui.label("HSV");
-        for (value, (label, max, unit, name)) in values.iter_mut().zip([
-            ("H ", 360., "°", tr("Tono")),
-            ("S ", 100., "%", tr("Saturación")),
-            ("V ", 100., "%", tr("Valor")),
-        ]) {
-            changed |= ui
-                .add(
-                    DragValue::new(value)
-                        .prefix(label)
-                        .suffix(unit)
-                        .range(0.0..=max)
-                        .fixed_decimals(0),
-                )
-                .on_hover_text(name)
-                .changed();
-        }
-    });
-    if changed {
-        *hue = values[0] / 360.;
-        let rgb = Hsva::new(*hue, values[1] / 100., values[2] / 100., 1.).to_srgb();
-        color[..3].copy_from_slice(&rgb);
-    }
+    let mut rgb = [color[0], color[1], color[2]];
+    pixel::channels(ui, &mut rgb, hue);
+    color[..3].copy_from_slice(&rgb);
 }
 
 impl SampleEdit {
@@ -263,7 +231,14 @@ impl Editor {
         let drag = self.drag_sample.filter(|&index| index < count);
         // Draw the proposed order without changing the project until release.
         for i in first..last.min(count) {
-            let pos = area.min + vec2((i % cols) as f32, (i / cols) as f32) * pitch;
+            let target = vec2((i % cols) as f32, (i / cols) as f32) * pitch;
+            let id = ui.id().with(("wrap", i, pitch.to_bits()));
+            let pos = area.min
+                + vec2(
+                    ui.ctx().animate_value_with_time(id.with(0), target.x, 0.13),
+                    ui.ctx().animate_value_with_time(id.with(1), target.y, 0.13),
+                )
+                .round();
             let rect = Rect::from_min_size(pos, Vec2::splat(side));
             let hit = ui.interact(rect, ui.id().with(("sample", i)), Sense::click_and_drag());
             if hit.drag_started_by(PointerButton::Primary) {
@@ -482,6 +457,26 @@ impl Editor {
             } else {
                 &mut self.ink
             };
+            // A transient hint can still cover the swatch on the press frame.
+            // Do not let a real window or menu above the panel pass clicks through.
+            let middle = ui.input(|i| {
+                i.pointer
+                    .button_pressed(PointerButton::Middle)
+                    .then(|| i.pointer.interact_pos())
+                    .flatten()
+            });
+            if ui.is_enabled()
+                && middle.is_some_and(|p| {
+                    res.interact_rect.contains(p)
+                        && ui
+                            .ctx()
+                            .layer_id_at(p)
+                            .is_some_and(|l| l == ui.layer_id() || l.order == Order::Tooltip)
+                })
+            {
+                ui.ctx().copy_text(hex(*color));
+                self.pick_started = None;
+            }
             res.context_menu(|ui| {
                 ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
                 if ui
@@ -571,6 +566,7 @@ impl Editor {
         };
         let before = *ink;
         pixel::picker(ui, ink, &mut self.hue);
+        channels(ui, ink, &mut self.hue);
         if *ink != before {
             self.pick_started = None;
         }
@@ -793,6 +789,27 @@ fn color_targets_and_palette_menus() -> Result<()> {
     assert_eq!(b.left() - a.right(), pixel::UNIT);
     let primary = label(&mut e, &mut lib, "Principal ");
     let secondary = label(&mut e, &mut lib, "Secundario ");
+    for (pos, value) in [(primary, e.ink), (secondary, e.secondary)] {
+        frame(&mut e, &mut lib, vec![Event::PointerMoved(pos)]);
+        let event = |pressed| Event::PointerButton {
+            pos,
+            pressed,
+            button: PointerButton::Middle,
+            modifiers: Modifiers::NONE,
+        };
+        let output = frame(&mut e, &mut lib, vec![event(true)]);
+        frame(&mut e, &mut lib, vec![event(false)]);
+        assert!(
+            output
+                .platform_output
+                .commands
+                .iter()
+                .any(|cmd| matches!(cmd,OutputCommand::CopyText(text) if text==&hex(value))),
+            "{pos:?} expected {} got {:?}",
+            hex(value),
+            output.platform_output.commands
+        );
+    }
     let left = PointerButton::Primary;
     let right = PointerButton::Secondary;
     let drag = |e: &mut Editor, lib: &mut Library, from: Pos2, to: Pos2| {

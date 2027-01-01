@@ -492,3 +492,6 @@ Copiar nombre del archivo|Copy file name|复制文件名|फ़ाइल का 
 Nombre de archivo|File name|文件名|फ़ाइल का नाम|اسم الملف|Nom du fichier|ফাইলের নাম|Nome do arquivo
 Cerrar panel|Close panel|关闭面板|पैनल बंद करें|إغلاق اللوحة|Fermer le panneau|প্যানেল বন্ধ করুন|Fechar painel
 Ordenar colores|Sort colors|颜色排序|रंग क्रमबद्ध करें|ترتيب الألوان|Trier les couleurs|রং সাজান|Ordenar cores
+Ascendente|Ascending|升序|आरोही|تصاعدي|Croissant|ঊর্ধ্বক্রম|Crescente
+Descendente|Descending|降序|अवरोही|تنازلي|Décroissant|অধঃক্রম|Decrescente
+Seleccionar con mismo color actual|Select matching foreground color|选择与前景色相同的像素|समान अग्रभूमि रंग चुनें|تحديد لون المقدمة المطابق|Sélectionner la couleur de premier plan|একই রং নির্বাচন করুন|Selecionar mesma cor primária

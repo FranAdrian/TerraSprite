@@ -33,7 +33,8 @@ impl Editor {
             let key_width = (space_per_key / pixel::UNIT).floor().clamp(13., 17.) * pixel::UNIT;
             ui.style_mut().wrap_mode = Some(TextWrapMode::Extend);
             let padding = ui.spacing().button_padding;
-            ui.spacing_mut().button_padding.x = 4.;
+            ui.visuals_mut().interact_cursor = Some(CursorIcon::PointingHand);
+            ui.spacing_mut().button_padding.x = 4. + pixel::UNIT;
             ui.selectable_value(&mut self.step, 2, "2×2")
                 .on_hover_text(keys.hint(13));
             ui.selectable_value(&mut self.step, 1, "1×1")
@@ -194,7 +195,7 @@ impl Editor {
         .inner
     }
 
-    pub(super) fn canvas_notice(&mut self, ui: &Ui, canvas: Rect) {
+    pub(super) fn canvas_notice(&mut self, ui: &Ui, canvas: Rect) -> bool {
         let ctx = ui.ctx();
         let layer = &self.stack.layers[self.stack.active];
         let label = match (self.compare, layer.visible, layer.locked) {
@@ -202,7 +203,7 @@ impl Editor {
             (false, false, true) => tr("Capa oculta y bloqueada"),
             (false, false, false) => tr("Capa oculta"),
             (false, true, true) => tr("Capa bloqueada"),
-            _ => return,
+            _ => return false,
         };
         let interval = if self.compare { 0.9 } else { 0.45 };
         let phase = ctx.input(|i| i.time).rem_euclid(interval * 2.);
@@ -222,9 +223,12 @@ impl Editor {
             let p = ui.painter_at(canvas);
             let text = p.layout_no_wrap(label.into(), FontId::proportional(pixel::TYPE), fg);
             let rect = Align2::CENTER_TOP.anchor_size(top, vec2(text.size().x + 18., 32.));
+            if rect.contains(ctx.pointer_hover_pos().unwrap_or(Pos2::ZERO)) {
+                ctx.set_cursor_icon(CursorIcon::Default);
+            }
             p.rect(rect, 0., bg, stroke, StrokeKind::Inside);
             p.galley(rect.center() - text.size() * 0.5, text, fg);
-            return;
+            return ctx.pointer_hover_pos().is_some_and(|p| rect.contains(p));
         }
         Area::new(Id::new("original-notice"))
             .order(Order::Foreground)
@@ -238,12 +242,18 @@ impl Editor {
                         .stroke(stroke)
                         .min_size(vec2(0., 32.)),
                 );
-                if hit.on_hover_text(tr("Volver a la edición")).clicked() {
+                let hovered = hit.hovered();
+                if hit
+                    .on_hover_cursor(CursorIcon::PointingHand)
+                    .on_hover_text(tr("Volver a la edición"))
+                    .clicked()
+                {
                     self.compare = false;
                 }
-            });
+                hovered
+            })
+            .inner
     }
-
     pub(super) fn preview_panel(
         &mut self,
         ui: &mut Ui,

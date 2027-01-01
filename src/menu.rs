@@ -243,8 +243,9 @@ impl Menu<'_> {
         self.command(ui, 15);
         self.submenu(ui, tr("Pegado especial"), &[PasteLayer]);
         self.command(ui, 28);
+        self.command(ui, SelectColor.index());
         rule(ui);
-        self.ops(ui, &[Fill, Stroke]);
+        self.ops(ui, &[Fill]);
         rule(ui);
         self.submenu(ui, tr("Girar"), &[Clockwise, Counterclockwise, HalfTurn]);
         self.ops(ui, &[FlipH, FlipV, Transform]);

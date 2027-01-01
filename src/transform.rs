@@ -72,10 +72,119 @@ pub(super) enum Op {
     Rotate(i32),
     Flip(bool),
 }
+// The canvas only holds the visible projection. Keep the original samples and
+// the mapping from destination to source shared across previews and undo.
+#[derive(Clone)]
+pub(in crate::editor) struct Floating {
+    image: std::sync::Arc<RgbaImage>,
+    area: Bounds,
+    center: Vec2,
+    u: Vec2,
+    v: Vec2,
+}
+
+impl Floating {
+    pub(in crate::editor) fn new(
+        image: std::sync::Arc<RgbaImage>,
+        c: Cell,
+        step: u32,
+        origin: Option<(u32, u32)>,
+    ) -> Self {
+        let w = image.width().div_ceil(step) as i32;
+        let h = image.height().div_ceil(step) as i32;
+        let (x, y) = origin
+            .map(|(x, y)| ((x / step) as i32, (y / step) as i32))
+            .unwrap_or_else(|| {
+                (
+                    (c.w.div_ceil(step) as i32 - w).div_euclid(2),
+                    (c.h.div_ceil(step) as i32 - h).div_euclid(2),
+                )
+            });
+        let size = vec2((w * step as i32) as f32, (h * step as i32) as f32);
+        Self {
+            image,
+            area: Bounds { x, y, w, h },
+            center: size * 0.5,
+            u: vec2(size.x, 0.),
+            v: vec2(0., size.y),
+        }
+    }
+    fn changed(&self, op: Op) -> Self {
+        let mut next = self.clone();
+        match op {
+            Op::Place(b) => next.area = b,
+            Op::Flip(true) => next.u = -self.u,
+            Op::Flip(false) => next.v = -self.v,
+            Op::Rotate(angle) => {
+                let (sin, cos) = (angle as f32).to_radians().sin_cos();
+                let a = self.area;
+                let (w, h) = (a.w as f32, a.h as f32);
+                let nw = (w * cos.abs() + h * sin.abs()).round().max(1.);
+                let nh = (w * sin.abs() + h * cos.abs()).round().max(1.);
+                next.area = Bounds {
+                    x: a.x + (a.w - nw as i32) / 2,
+                    y: a.y + (a.h - nh as i32) / 2,
+                    w: nw as i32,
+                    h: nh as i32,
+                };
+                next.u = (self.u * (cos / w) - self.v * (sin / h)) * nw;
+                next.v = (self.u * (sin / w) + self.v * (cos / h)) * nh;
+            }
+        }
+        next
+    }
+    pub(in crate::editor) fn draw(&self, stack: &mut Stack, c: Cell, step: u32) -> Mask {
+        let a = self.area;
+        let s = step as i32;
+        let mut mask = Mask::new();
+        let dst = std::sync::Arc::make_mut(&mut stack.layers[stack.active].bytes);
+        let (ux, vy) = (self.u.normalized(), self.v.normalized());
+        // Nearest-neighbor sampling in logical cells keeps a 2x2 tip intact.
+        for y in (a.y * s).max(0)..((a.y + a.h) * s).min(c.h as i32) {
+            let row =
+                self.center + self.v * ((y / s - a.y) as f32 + 0.5) / a.h as f32 - self.v * 0.5;
+            for x in (a.x * s).max(0)..((a.x + a.w) * s).min(c.w as i32) {
+                let center = row + self.u * (((x / s - a.x) as f32 + 0.5) / a.w as f32 - 0.5);
+                if center.x < 0. || center.y < 0. {
+                    continue;
+                }
+                let mut sub =
+                    vec2((x % s) as f32 + 0.5, (y % s) as f32 + 0.5) - Vec2::splat(s as f32 * 0.5);
+                sub = ux * sub.x + vy * sub.y;
+                let offset = (sub + Vec2::splat(s as f32 * 0.5))
+                    .clamp(Vec2::ZERO, Vec2::splat((s - 1) as f32 + 0.99));
+                let sx = center.x as u32 / step * step + offset.x as u32;
+                let sy = center.y as u32 / step * step + offset.y as u32;
+                let Some(px) = self.image.get_pixel_checked(sx, sy) else {
+                    continue;
+                };
+                if px[3] == 0 {
+                    continue;
+                }
+                let i = (((c.y + y as u32) * stack.w + c.x + x as u32) * 4) as usize;
+                dst[i..i + 4].copy_from_slice(&px.0);
+                mask.insert((x / s, y / s));
+            }
+        }
+        mask
+    }
+}
+
 impl Editor {
     fn transformed(&self, c: Cell, op: Op) -> Option<(Stack, Mask)> {
-        if !self.editable() || self.tools.mask.is_empty() {
+        if !self.editable() || (self.tools.mask.is_empty() && self.tools.paste.is_none()) {
             return None;
+        }
+        if let (Some(paste), Some(base)) = (&self.tools.paste, &self.tools.under) {
+            let mut result = base.clone();
+            let next = paste.changed(op);
+            let a = next.area;
+            let (w, h) = self.dims(c);
+            if a.x >= w || a.y >= h || a.x + a.w <= 0 || a.y + a.h <= 0 {
+                return None;
+            }
+            let mask = next.draw(&mut result, c, self.step);
+            return Some((result, mask));
         }
         let a = bounds(&self.tools.mask);
         let (width, height) = self.dims(c);
@@ -192,7 +301,7 @@ impl Editor {
     fn apply_transform(&mut self, op: Op) {
         let c = self.cell(self.frame);
         // A whole-frame flip is one edit, including its implicit selection.
-        let whole = self.tools.mask.is_empty();
+        let whole = self.tools.mask.is_empty() && self.tools.paste.is_none();
         if whole {
             self.tools.mask = self.full_mask().into();
         }
@@ -202,8 +311,9 @@ impl Editor {
             self.tools.mask = Default::default();
         }
         if let Some((result, mask)) = result {
+            let paste = self.tools.paste.as_ref().map(|paste| paste.changed(op));
             let changed = result != self.stack;
-            if changed || mask != *self.tools.mask {
+            if changed || mask != *self.tools.mask || paste.is_some() {
                 self.record(self.stack.clone());
             }
             if changed {
@@ -226,6 +336,7 @@ impl Editor {
                 self.refresh();
                 self.tools.under = under;
             }
+            self.tools.paste = paste;
             self.tools.mask = mask.into();
             self.tools.grid = self.step;
             self.tools.active = self.stack.active;
@@ -309,7 +420,7 @@ impl Editor {
         response: &Response,
     ) -> bool {
         let drag = self.tools.transform_drag;
-        if self.tools.mask.is_empty()
+        if (self.tools.mask.is_empty() && self.tools.paste.is_none())
             || !self.editable()
             || !self.tools.path.is_empty()
             || self.last.is_some()
@@ -321,13 +432,21 @@ impl Editor {
         }
         let c = self.cell(self.frame);
         let pitch = self.zoom * self.step as f32;
-        let a = bounds(&self.tools.mask);
+        let a = self
+            .tools
+            .paste
+            .as_ref()
+            .map_or_else(|| bounds(&self.tools.mask), |p| p.area);
         let screen_rect = |b: Bounds| {
-            Rect::from_min_size(
+            let full = Rect::from_min_size(
                 rect.min + vec2(b.x as f32, b.y as f32) * pitch,
                 vec2(b.w as f32, b.h as f32) * pitch,
-            )
-            .intersect(rect)
+            );
+            if self.tools.paste.is_some() {
+                full.intersect(p.clip_rect().shrink(8.))
+            } else {
+                full.intersect(rect)
+            }
         };
         let pointer = ctx.pointer_interact_pos();
         if let Some(drag) = drag {
@@ -348,17 +467,36 @@ impl Editor {
                         let (dx, dy) = (delta.x.round() as i32, delta.y.round() as i32);
                         let (w, h) = self.dims(c);
                         let mut b = a;
+                        let (dx, dy) = if self.tools.paste.is_some() {
+                            let shown = screen_rect(a).size() / pitch;
+                            (
+                                (delta.x * a.w as f32 / shown.x.max(1.)).round() as i32,
+                                (delta.y * a.h as f32 / shown.y.max(1.)).round() as i32,
+                            )
+                        } else {
+                            (dx, dy)
+                        };
                         if axis.0 < 0 {
-                            b.x = (a.x + dx).clamp(0, a.x + a.w - 1);
+                            b.x = (a.x + dx).clamp(a.x.min(0), a.x + a.w - 1);
                             b.w = a.x + a.w - b.x;
                         } else if axis.0 > 0 {
-                            b.w = (a.w + dx).clamp(1, w - a.x);
+                            b.w = (a.w + dx).clamp(1, (w - a.x).max(a.w));
                         }
                         if axis.1 < 0 {
-                            b.y = (a.y + dy).clamp(0, a.y + a.h - 1);
+                            b.y = (a.y + dy).clamp(a.y.min(0), a.y + a.h - 1);
                             b.h = a.y + a.h - b.y;
                         } else if axis.1 > 0 {
-                            b.h = (a.h + dy).clamp(1, h - a.y);
+                            b.h = (a.h + dy).clamp(1, (h - a.y).max(a.h));
+                        }
+                        // A clipped opposite corner cannot serve as a fixed anchor.
+                        // Shrink about the canvas center until both edges fit.
+                        if self.tools.paste.is_some() {
+                            if axis.0 != 0 && a.w > w {
+                                b.x = (w - b.w).div_euclid(2);
+                            }
+                            if axis.1 != 0 && a.h > h {
+                                b.y = (h - b.h).div_euclid(2);
+                            }
                         }
                         Op::Place(b)
                     }
@@ -445,7 +583,8 @@ impl Editor {
             icons::resize_cursor(ctx, pos, axis);
             Drag::Scale { axis, start: pos }
         } else if actual.expand(2. * pixel::UNIT).contains(pos)
-            && on_perimeter(self.tools.perimeter(), rect, pitch, pos)
+            && ((self.tools.paste.is_some() && self.tool == 7)
+                || on_perimeter(self.tools.perimeter(), rect, pitch, pos))
         {
             icons::icon_cursor(ctx, pos, "tools/move");
             Drag::Move { start: pos }
@@ -553,6 +692,63 @@ fn outside_drag_rotates_once_and_escape_cancels() {
         rotation_angle(vec2(1., 0.), Vec2::angled(29_f32.to_radians()), true),
         30
     );
+}
+
+#[test]
+fn oversized_paste_resizes_from_original_until_deselected() -> Result<()> {
+    let ctx = Context::default();
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path();
+    let lib = Library::new(
+        dir.join("pack"),
+        dir.join("src"),
+        dir.join("data"),
+        ctx.clone(),
+    );
+    let mut src = Editor::open(&lib, ICON.into(), &ctx)?;
+    src.key = "source.xnb".into();
+    src.step = 2;
+    src.stack = Stack::new(RgbaImage::from_fn(16, 8, |x, _| {
+        image::Rgba([1 + (x / 2) as u8, 0, 0, 255])
+    }));
+    src.layout = (16, 8, 1);
+    src.refresh();
+    src.copy_cells()?;
+    let mut dst = Editor::open(&lib, ICON.into(), &ctx)?;
+    dst.key = "destination.xnb".into();
+    dst.step = 2;
+    dst.stack = Stack::new(RgbaImage::new(8, 8));
+    dst.layout = (8, 8, 1);
+    dst.refresh();
+    dst.paste_cells()?;
+    assert_eq!(dst.flat[(0, 0)][0], 3);
+    assert_eq!(dst.flat[(7, 0)][0], 6);
+    dst.apply_transform(Op::Place(Bounds {
+        x: 0,
+        y: 0,
+        w: 4,
+        h: 4,
+    }));
+    assert_eq!(dst.flat[(7, 0)][0], 8);
+    assert_eq!(dst.flat[(6, 0)], dst.flat[(7, 0)]);
+    dst.apply_transform(Op::Place(Bounds {
+        x: 0,
+        y: 0,
+        w: 8,
+        h: 4,
+    }));
+    assert_eq!(dst.flat[(0, 0)][0], 1);
+    dst.clear_selection();
+    assert!(dst.tools.paste.is_none());
+    dst.history(false);
+    dst.apply_transform(Op::Place(Bounds {
+        x: -4,
+        y: 0,
+        w: 8,
+        h: 4,
+    }));
+    assert_eq!(dst.flat[(7, 0)][0], 8);
+    Ok(())
 }
 
 #[test]

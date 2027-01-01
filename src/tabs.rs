@@ -2,8 +2,15 @@ use super::*;
 
 const HEADER: f32 = 42.;
 
+fn snap_tab(p: &Painter, r: Rect) -> Rect {
+    let scale = p.ctx().pixels_per_point();
+    let align = |v: Pos2| ((v.to_vec2() * scale).round() / scale).to_pos2();
+    Rect::from_min_max(align(r.min), align(r.max))
+}
+
 // Draw each pixel of the outline once. Only the active tab opens into the editor.
 fn tab_frame(p: &Painter, r: Rect, v: &Visuals, active: bool, hovered: bool) -> Color32 {
+    let r = snap_tab(p, r);
     let px = pixel::UNIT;
     let fill = if active {
         v.panel_fill
@@ -30,12 +37,14 @@ fn tab_frame(p: &Painter, r: Rect, v: &Visuals, active: bool, hovered: bool) -> 
 }
 
 fn tab_baseline(p: &Painter, bounds: Rect, opening: Option<Rect>, color: Color32) {
+    let bounds = snap_tab(p, bounds);
+    let opening = opening.map(|r| snap_tab(p, r));
     let y = bounds.bottom() - pixel::UNIT;
-    let segment = |left: f32, right: f32| {
+    let mut mesh = Mesh::default();
+    let mut segment = |left: f32, right: f32| {
         if left < right {
-            p.rect_filled(
+            mesh.add_colored_rect(
                 Rect::from_x_y_ranges(left..=right, y..=bounds.bottom()),
-                0.,
                 color,
             );
         }
@@ -46,6 +55,7 @@ fn tab_baseline(p: &Painter, bounds: Rect, opening: Option<Rect>, color: Color32
     } else {
         segment(bounds.left(), bounds.right());
     }
+    p.add(Shape::mesh(mesh));
 }
 
 pub(super) fn preferences(ui: &mut Ui, active: &mut usize, labels: &[&str]) {
@@ -142,6 +152,7 @@ impl Tab {
         if !active {
             r.max.y -= 4.;
         }
+        let r = snap_tab(ui.painter(), r);
         let close_rect = Rect::from_center_size(r.right_center() - vec2(17., 0.), Vec2::splat(24.));
         let label_rect = Rect::from_min_max(r.min, pos2(close_rect.left(), r.bottom()));
         let hit = ui.interact(label_rect, id, Sense::click_and_drag());
@@ -1068,6 +1079,7 @@ mod tests {
         }
         assert_eq!(lines.len(), 9);
         for (i, r) in lines.iter().enumerate() {
+            assert_eq!(r.size().min_elem(), pixel::UNIT);
             assert!(lines[..i]
                 .iter()
                 .all(|other| !r.intersect(*other).is_positive()));

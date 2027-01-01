@@ -51,6 +51,7 @@ pub enum Command {
     Center,
     Single,
     SelectOpaque,
+    SelectColor,
     BrightnessContrast,
     HueSaturation,
     ColorCurve,
@@ -134,6 +135,7 @@ pub const EXTRA: &[(Command, &str, &str)] = &[
     (Hand, "Mano", "H"),
     (Fullscreen, "Pantalla completa", "F11"),
     (RedoAlternate, "Rehacer (alternativo)", "Ctrl+Shift+Z"),
+    (SelectColor, "Seleccionar con mismo color actual", ""),
 ];
 impl Command {
     pub fn index(self) -> usize {
@@ -179,7 +181,8 @@ impl Editor {
             Hand | Shortcuts | Fullscreen | Center | MirrorX | MirrorY => true,
             RedoAlternate => self.available(5),
             History => !self.undo.is_empty() || !self.redo.is_empty(),
-            Merged | SelectAll | SelectOpaque | SetSelectionMode(_) => idle,
+            Merged => !self.play,
+            SelectColor | SelectAll | SelectOpaque | SetSelectionMode(_) => idle,
             InvertMask | Export | Brush => idle && selected,
             Single => self.tool < 2 && self.tips[self.tool] != Default::default(),
             PasteLayer => self.available(15),
@@ -350,13 +353,18 @@ impl Editor {
                 mask.retain(|p| !self.tools.mask.contains(p));
                 self.set_selection(mask);
             }
-            SelectOpaque => {
+            SelectOpaque | SelectColor => {
                 let mut mask = HashSet::new();
                 let layer = &self.stack.layers[self.stack.active];
                 for y in 0..c.h {
                     for x in 0..c.w {
                         let k = (((c.y + y) * self.stack.w + c.x + x) * 4) as usize;
-                        if layer.bytes[k + 3] > 0 {
+                        let matches = if command == SelectColor {
+                            layer.bytes[k..k + 4] == self.ink
+                        } else {
+                            layer.bytes[k + 3] > 0
+                        };
+                        if matches {
                             mask.insert(((x / self.step) as i32, (y / self.step) as i32));
                         }
                     }
@@ -539,9 +547,9 @@ impl Editor {
                     close |= pixel::dialog_title(ui,tr("Reemplazar color"));
                     ui.horizontal(|ui|{
                         ui.label(tr("De"));
-                        ui.color_edit_button_srgba_unmultiplied(from);
+                        pixel::color_button(ui, from);
                         ui.label(tr("A"));
-                        ui.color_edit_button_srgba_unmultiplied(to);
+                        pixel::color_button(ui, to);
                     });
                     ui.label(tr("Busca el color exacto, incluido el alfa, en la capa y el fotograma actuales."));
                     changed=*from!=self.ink || *to!=self.secondary;
@@ -599,6 +607,20 @@ mod tests {
         e.frame = 1;
         e.refresh();
         e
+    }
+    #[test]
+    fn matching_color_is_exact_and_limited_to_the_active_frame() -> Result<()> {
+        let mut e = editor();
+        e.ink = [123, 45, 67, 192];
+        e.stack.block(2, 2, 2, e.ink, false);
+        e.stack.block(4, 20, 2, e.ink, false);
+        e.stack.block(8, 20, 2, [123, 45, 67, 255], false);
+        e.stack.block(10, 24, 2, e.ink, false);
+        e.run_command(SelectColor)?;
+        assert_eq!(*e.tools.mask, HashSet::from([(2, 2), (5, 4)]));
+        e.history(false);
+        assert!(e.tools.mask.is_empty());
+        Ok(())
     }
     #[test]
     fn actions_preserve_frames_and_undo() -> Result<()> {

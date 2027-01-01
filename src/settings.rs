@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 // Keep the menu command's slot so saved shortcuts after it retain their indices.
 pub const PLAYBACK: usize = 10;
 const NEW_PROJECT: usize = 16;
-const KEYMAP_VERSION: u8 = 3;
+const KEYMAP_VERSION: u8 = 4;
 pub const LABELS: [&str; 29] = [
     "Lápiz",
     "Borrador",
@@ -50,6 +50,14 @@ const LIGHT: Colors = [
     [190, 218, 250],
     [16, 92, 183],
     [25, 43, 70],
+];
+const BLUE_GAME: Colors = [
+    [0, 49, 132],
+    [51, 76, 191],
+    [32, 60, 168],
+    [28, 28, 114],
+    [23, 23, 124],
+    [238, 244, 255],
 ];
 const BLUE: Colors = [
     [19, 24, 38],
@@ -158,7 +166,7 @@ impl Default for Settings {
                 "O",
                 "X",
                 "C",
-                "V",
+                "Ctrl+V",
                 "Ctrl+Shift+N",
                 "Ctrl+O",
                 "Ctrl+W",
@@ -271,6 +279,13 @@ impl Settings {
                 && !prefs.keys.iter().any(|k| k == "Backspace")
             {
                 prefs.keys[28] = "Backspace".into();
+            }
+        }
+        if prefs.keymap_version < 4 {
+            if prefs.keys.get(15).is_some_and(|k| k == "V")
+                && !prefs.keys.iter().any(|k| k == "Ctrl+V")
+            {
+                prefs.keys[15] = "Ctrl+V".into();
             }
             prefs.keymap_version = KEYMAP_VERSION;
         }
@@ -483,11 +498,7 @@ fn theme_color(ui: &mut Ui, rgb: &mut [u8; 3]) {
                 .unwrap_or_else(|| (0., hex(*rgb)));
             let before = *rgb;
             pixel::rgb_picker(ui, rgb, &mut hue);
-            ui.horizontal(|ui| {
-                for (channel, prefix) in rgb.iter_mut().zip(["R ", "G ", "B "]) {
-                    ui.add(DragValue::new(channel).prefix(prefix).range(0..=255));
-                }
-            });
+            pixel::channels(ui, rgb, &mut hue);
             if before != *rgb {
                 code = hex(*rgb);
             }
@@ -658,6 +669,7 @@ impl Dialog {
                 for (label, colors) in [
                     (tr("Claro"), LIGHT),
                     (tr("Azul noche"), BLUE),
+                    ("Blue game", BLUE_GAME),
                     (tr("Violeta"), VIOLET),
                     (tr("Bosque"), FOREST),
                 ] {

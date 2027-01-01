@@ -10,8 +10,7 @@ pub enum PaletteAction {
     Rename,
     Duplicate,
     Delete,
-    SortHue,
-    SortSaturation,
+    Sort { hue: bool, descending: bool },
     Generate,
     Import,
     Export(&'static str),
@@ -39,11 +38,15 @@ impl PaletteAction {
         }
         ui.separator();
         ui.menu_button(tr("Ordenar colores"), |ui| {
-            if ui.button("HUE").clicked() {
-                action = Some(Self::SortHue);
-            }
-            if ui.button(tr("Saturación")).clicked() {
-                action = Some(Self::SortSaturation);
+            for (label, hue) in [("HUE", true), (tr("Saturación"), false)] {
+                ui.menu_button(label, |ui| {
+                    for (text, descending) in [(tr("Ascendente"), false), (tr("Descendente"), true)]
+                    {
+                        if ui.button(text).clicked() {
+                            action = Some(Self::Sort { hue, descending });
+                        }
+                    }
+                });
             }
         });
         if ui
@@ -77,7 +80,7 @@ impl PaletteAction {
     }
 }
 
-fn sort_colors(colors: &mut [Color], by_hue: bool) {
+fn sort_colors(colors: &mut [Color], by_hue: bool, descending: bool) {
     // Use the same HSV conversion as the color editor. Stable ties keep the
     // user's ordering, including swatches that differ only in alpha.
     colors.sort_by_cached_key(|&[r, g, b, _]| {
@@ -91,7 +94,14 @@ fn sort_colors(colors: &mut [Color], by_hue: bool) {
         } else {
             hsv.s
         };
-        value.to_bits()
+        (
+            by_hue && hsv.s == 0.,
+            if descending {
+                !value.to_bits()
+            } else {
+                value.to_bits()
+            },
+        )
     });
 }
 
@@ -103,10 +113,14 @@ fn swatches_sort_stably_with_achromatic_colors_last_by_hue() {
     let gray = [55, 55, 55, 255];
     let pale = [255, 190, 190, 255];
     let mut colors = [blue, gray, red, green, pale];
-    sort_colors(&mut colors, true);
+    sort_colors(&mut colors, true, true);
+    assert_eq!(colors, [blue, green, red, pale, gray]);
+    sort_colors(&mut colors, true, false);
     assert_eq!(colors, [red, pale, green, blue, gray]);
-    sort_colors(&mut colors, false);
+    sort_colors(&mut colors, false, false);
     assert_eq!(colors, [gray, pale, red, green, blue]);
+    sort_colors(&mut colors, false, true);
+    assert_eq!(colors, [red, green, blue, pale, gray]);
 }
 
 pub(super) struct Incoming {
@@ -326,11 +340,8 @@ impl Editor {
                     ctx.request_repaint();
                     return Ok(false);
                 }
-                SortHue | SortSaturation => {
-                    sort_colors(
-                        &mut lib.palettes.current_mut().colors,
-                        matches!(action, SortHue),
-                    );
+                Sort { hue, descending } => {
+                    sort_colors(&mut lib.palettes.current_mut().colors, hue, descending);
                     ctx.request_repaint();
                     return Ok(true);
                 }

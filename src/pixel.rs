@@ -261,7 +261,9 @@ fn strip<const N: usize>(
         let (icon, label, width, on) = &buttons[index];
         let bounds = Rect::from_min_size(pos2(x, strip.top()), vec2(*width, strip.height()));
         x += *width;
-        let hit = ui.interact(bounds, id.with(index), Sense::click());
+        let hit = ui
+            .interact(bounds, id.with(index), Sense::click())
+            .on_hover_cursor(CursorIcon::PointingHand);
         hit.widget_info(|| {
             WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), *on, label.as_ref())
         });
@@ -341,7 +343,7 @@ pub fn tool(ui: &mut Ui, icon: &str, active: bool, label: &str) -> bool {
     icons::draw_in(
         ui.painter(),
         icon,
-        r.center(),
+        r.center() + vec2(0., if icon == "tools/wand" { UNIT } else { 0. }),
         r,
         if active {
             ui.visuals().extreme_bg_color
@@ -349,8 +351,129 @@ pub fn tool(ui: &mut Ui, icon: &str, active: bool, label: &str) -> bool {
             ui.visuals().text_color()
         },
     );
-    res.on_hover_text(label).clicked()
+    res.on_hover_cursor(CursorIcon::PointingHand)
+        .on_hover_text(label)
+        .clicked()
 }
+pub fn color_button(ui: &mut Ui, color: &mut [u8; 4]) {
+    let [r, g, b, a] = *color;
+    let hit = ui.add(
+        Button::new("")
+            .min_size(vec2(48., 24.))
+            .fill(Color32::from_rgba_unmultiplied(r, g, b, a)),
+    );
+    let id = hit.id.with("color-options");
+    if hit.clicked() {
+        ui.memory_mut(|m| m.toggle_popup(id));
+    }
+    egui::popup::popup_above_or_below_widget(
+        ui,
+        id,
+        &hit,
+        AboveOrBelow::Below,
+        egui::popup::PopupCloseBehavior::CloseOnClickOutside,
+        |ui| {
+            ui.set_width(260.);
+            let mut hue = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or_default();
+            picker(ui, color, &mut hue);
+            let mut rgb = [color[0], color[1], color[2]];
+            channels(ui, &mut rgb, &mut hue);
+            color[..3].copy_from_slice(&rgb);
+            ui.data_mut(|d| d.insert_temp(id, hue));
+        },
+    );
+}
+
+pub fn channels(ui: &mut Ui, rgb: &mut [u8; 3], hue: &mut f32) {
+    use egui::ecolor::Hsva;
+    let id = ui.make_persistent_id("hsv-tab");
+    let mut hsv = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    ui.horizontal(|ui| {
+        ui.selectable_value(&mut hsv, false, "RGB");
+        ui.selectable_value(&mut hsv, true, "HSV");
+    });
+    ui.data_mut(|d| d.insert_temp(id, hsv));
+    let h = Hsva::from_srgb(*rgb);
+    let saturation_id = id.with("saturation");
+    let sat = if h.v == 0. {
+        ui.data(|d| d.get_temp::<f32>(saturation_id)).unwrap_or(0.)
+    } else {
+        h.s
+    };
+    let mut values = if hsv {
+        [*hue * 360., sat * 100., h.v * 100.]
+    } else {
+        rgb.map(f32::from)
+    };
+    for index in 0..3 {
+        let max = if !hsv {
+            255.
+        } else if index == 0 {
+            360.
+        } else {
+            100.
+        };
+        let convert = |v: [f32; 3]| {
+            if hsv {
+                Hsva::new(v[0] / 360., v[1] / 100., v[2] / 100., 1.).to_srgb()
+            } else {
+                v.map(|x| x as u8)
+            }
+        };
+        let old = values[index];
+        ui.horizontal(|ui| {
+            ui.label(if hsv {
+                ["H", "S", "V"][index]
+            } else {
+                ["R", "G", "B"][index]
+            });
+            let (r, hit) = ui.allocate_exact_size(
+                vec2((ui.available_width() - 70.).max(36.), 22.),
+                Sense::click_and_drag(),
+            );
+            if let Some(p) = hit.interact_pointer_pos() {
+                values[index] = (((p.x - r.left()) / r.width()).clamp(0., 1.) * max).round();
+            }
+            slider_number(ui, &mut values[index], 0., max as f64, "");
+            let p = ui.painter();
+            let track = r.shrink2(vec2(0., 4.));
+            let n = (track.width() / UNIT).ceil() as usize;
+            for i in 0..n {
+                let mut v = values;
+                v[index] = max * i as f32 / (n - 1) as f32;
+                if hsv && index == 0 {
+                    v[1] = 100.;
+                    v[2] = 100.;
+                }
+                let [red, g, b] = convert(v);
+                p.rect_filled(
+                    Rect::from_min_size(
+                        track.min + vec2(i as f32 * UNIT, 0.),
+                        vec2(UNIT, track.height()),
+                    ),
+                    0.,
+                    Color32::from_rgb(red, g, b),
+                );
+            }
+            let x = r.left() + (r.width() * values[index] / max).round();
+            color_handle(p, pos2(x, r.center().y));
+        });
+        if old != values[index] {
+            *rgb = convert(values);
+            if hsv {
+                *hue = values[0] / 360.;
+                ui.data_mut(|d| d.insert_temp(saturation_id, values[1] / 100.));
+            } else {
+                let h = Hsva::from_srgb(*rgb);
+                if h.s > 0. {
+                    *hue = h.h;
+                }
+            }
+            ui.ctx().request_repaint();
+        }
+    }
+}
+
 pub fn rgb_picker(ui: &mut Ui, rgb: &mut [u8; 3], hue: &mut f32) {
     use egui::ecolor::Hsva;
     let mut hsv = Hsva::from_srgb(*rgb);
@@ -401,21 +524,26 @@ pub fn rgb_picker(ui: &mut Ui, rgb: &mut [u8; 3], hue: &mut f32) {
             );
         }
     }
-    for r in [
+    color_marker(
+        paint,
         Rect::from_center_size(
             field.min + vec2(hsv.s * width, (1. - hsv.v.sqrt()) * height),
             Vec2::splat(10.),
         ),
-        Rect::from_center_size(bar.left_center() + vec2(*hue * width, 0.), vec2(6., 20.)),
-    ] {
-        paint.rect_stroke(
-            r,
-            0.,
-            Stroke::new(2f32, Color32::BLACK),
-            StrokeKind::Outside,
-        );
-        paint.rect_stroke(r, 0., Stroke::new(2f32, Color32::WHITE), StrokeKind::Inside);
-    }
+    );
+    color_handle(paint, bar.left_center() + vec2(*hue * width, 0.));
+}
+fn color_handle(p: &Painter, center: Pos2) {
+    color_marker(p, Rect::from_center_size(center, vec2(6., 20.)));
+}
+fn color_marker(p: &Painter, r: Rect) {
+    p.rect_stroke(
+        r,
+        0.,
+        Stroke::new(UNIT, Color32::BLACK),
+        StrokeKind::Outside,
+    );
+    p.rect_stroke(r, 0., Stroke::new(UNIT, Color32::WHITE), StrokeKind::Inside);
 }
 
 pub fn picker(ui: &mut Ui, ink: &mut [u8; 4], hue: &mut f32) {
@@ -738,6 +866,7 @@ pub fn checkbox(ui: &mut Ui, checked: &mut bool, label: &str) -> Response {
         ui.painter()
             .layout_no_wrap(label.to_owned(), FontId::proportional(TYPE), v.text_color());
     let (rect, mut hit) = ui.allocate_exact_size(vec2(26. + text.size().x, 26.), Sense::click());
+    hit = hit.on_hover_cursor(CursorIcon::PointingHand);
     if hit.clicked() {
         *checked = !*checked;
         hit.mark_changed();

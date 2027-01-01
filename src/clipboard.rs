@@ -6,14 +6,14 @@ use tools::Mask;
 // The OS gets a tightly cropped RGBA image. Within this session retain the exact
 // selection (including selected transparent pixels) until the OS clipboard changes.
 struct Contents {
-    image: RgbaImage,
+    image: Arc<RgbaImage>,
+    document: Option<Arc<()>>,
     origin: (u32, u32),
-    step: u32,
     mask: Arc<Mask>,
     external: bool,
 }
 
-pub(super) struct Clipboard(Context);
+pub(super) struct Clipboard(Context, Arc<()>);
 
 #[cfg(windows)]
 fn sequence() -> u32 {
@@ -44,7 +44,7 @@ fn has_image() -> bool {
 
 impl Clipboard {
     pub(super) fn new(ctx: &Context) -> Self {
-        Self(ctx.clone())
+        Self(ctx.clone(), Arc::new(()))
     }
     fn cached(&self) -> Option<Arc<Contents>> {
         let (seq, clip) = self
@@ -86,9 +86,9 @@ impl Clipboard {
         )
         .context(tr("Tamaño de imagen incorrecto"))?;
         Ok(Arc::new(Contents {
-            image,
+            image: Arc::new(image),
+            document: None,
             origin: (0, 0),
-            step: 1,
             mask: Default::default(),
             external: true,
         }))
@@ -113,7 +113,9 @@ impl Editor {
                 end.1 = end.1.max(y + s).min(cell.h);
             }
         }
-        let source = if merged {
+        let source = if self.compare {
+            self.original_pixels.as_raw()
+        } else if merged {
             self.flat.as_raw()
         } else {
             &self.stack.layers[self.stack.active].bytes
@@ -134,9 +136,9 @@ impl Editor {
     pub(super) fn copy_source(&self, merged: bool) -> Result<()> {
         let (image, origin) = self.selection_image(merged);
         self.clipboard.publish(Contents {
-            image,
+            image: Arc::new(image),
+            document: Some(self.clipboard.1.clone()),
             origin,
-            step: self.step,
             mask: self.tools.mask.clone(),
             external: false,
         })
@@ -156,9 +158,22 @@ impl Editor {
         let c = self.cell(self.frame);
         let s = self.step;
         let (width, height) = clip.image.dimensions();
-        let dx = clip.origin.0.min(c.w.saturating_sub(width)) / s * s;
-        let dy = clip.origin.1.min(c.h.saturating_sub(height)) / s * s;
-        let floating = clip.external || !clip.mask.is_empty() || (width, height) != (c.w, c.h);
+        let other = clip
+            .document
+            .as_ref()
+            .is_some_and(|source| !Arc::ptr_eq(source, &self.clipboard.1));
+        let floating =
+            other || clip.external || !clip.mask.is_empty() || (width, height) != (c.w, c.h);
+        let paste = tools::transform::Floating::new(
+            clip.image.clone(),
+            c,
+            s,
+            if other || width > c.w || height > c.h {
+                None
+            } else {
+                Some(clip.origin)
+            },
+        );
         let before = self.stack.clone();
         if new_layer {
             self.stack.active += 1;
@@ -171,30 +186,10 @@ impl Editor {
             );
         }
         let base = self.stack.clone();
-        let dst = Arc::make_mut(&mut self.stack.layers[self.stack.active].bytes);
-        let mut mask = Mask::new();
-        for y in 0..height.min(c.h) {
-            for x in 0..width.min(c.w) {
-                let src = clip.image[(x, y)].0;
-                if clip.external && src[3] == 0 {
-                    continue;
-                }
-                if !clip.mask.is_empty()
-                    && !clip.mask.contains(&(
-                        ((clip.origin.0 + x) / clip.step) as i32,
-                        ((clip.origin.1 + y) / clip.step) as i32,
-                    ))
-                {
-                    continue;
-                }
-                let i = (((c.y + dy + y) * self.stack.w + c.x + dx + x) * 4) as usize;
-                dst[i..i + 4].copy_from_slice(&src);
-                if floating {
-                    mask.insert((((dx + x) / s) as i32, ((dy + y) / s) as i32));
-                }
-            }
-        }
-        if floating && mask.is_empty() {
+        let mask = paste.draw(&mut self.stack, c, s);
+        if (mask.is_empty() && !clip.image.pixels().any(|p| p[3] != 0))
+            || (!floating && self.stack == before)
+        {
             self.stack = before;
             return;
         }
@@ -206,6 +201,7 @@ impl Editor {
             self.tools.grid = s;
             self.tools.active = self.stack.active;
             self.tools.under = Some(base);
+            self.tools.paste = Some(paste);
             self.tool = 7;
         }
     }
@@ -237,6 +233,12 @@ fn selection_across_projects_preserves_holes_alpha_and_undo() -> Result<()> {
     from.stack.paint_cell(c, 6, 2, 2, [255; 4], false);
     from.refresh();
     from.set_selection(Mask::from([(2, 1), (4, 1), (4, 2)]));
+    from.original_pixels = RgbaImage::from_pixel(16, 16, image::Rgba([5, 6, 7, 255]));
+    from.compare = true;
+    assert!(from.available(14));
+    assert_eq!(from.selection_image(false).0[(0, 0)].0, [5, 6, 7, 255]);
+    assert!(!from.available(15));
+    from.compare = false;
     from.copy_cells()?;
     let clip = from.clipboard.cached().unwrap();
     assert_eq!(clip.image.dimensions(), (6, 4));
@@ -246,21 +248,21 @@ fn selection_across_projects_preserves_holes_alpha_and_undo() -> Result<()> {
     let mut to = open("B", "Tile_5.xnb");
     let green = [1, 240, 4, 255];
     for x in [4, 6, 8] {
-        to.stack.paint_cell(c, x, 2, 2, green, false);
+        to.stack.paint_cell(c, x, 6, 2, green, false);
     }
     to.refresh();
     let original = to.stack.clone();
     assert!(to.available(15));
     to.paste_cells()?;
-    assert_eq!(to.flat[(4, 2)].0, red);
-    assert_eq!(to.flat[(6, 2)].0, green);
-    assert_eq!(to.flat[(8, 2)].0, [0; 4]);
-    assert_eq!(to.tools.mask.len(), 3);
+    assert_eq!(to.flat[(4, 6)].0, red);
+    assert_eq!(to.flat[(6, 6)].0, green);
+    assert_eq!(to.flat[(8, 6)].0, green);
+    assert_eq!(to.tools.mask.len(), 1);
     to.history(false);
     assert!(to.stack == original);
     to.run_command(EditCommand::PasteLayer)?;
     assert_eq!(to.stack.layers.len(), 2);
-    assert_eq!(to.stack.layers[1].bytes[(2 * 16 + 4) * 4 + 3], 132);
+    assert_eq!(to.stack.layers[1].bytes[(6 * 16 + 4) * 4 + 3], 132);
     to.history(false);
     assert!(to.stack == original);
     let mut small = open("C", "Small.xnb");
@@ -272,15 +274,15 @@ fn selection_across_projects_preserves_holes_alpha_and_undo() -> Result<()> {
     external[(6, 2)] = image::Rgba([90, 40, 130, 255]);
     to.place_image(
         &Contents {
-            image: external,
+            image: Arc::new(external),
+            document: None,
             origin: (0, 0),
-            step: 1,
             mask: Default::default(),
             external: true,
         },
         false,
     );
-    assert_eq!(to.flat[(4, 2)].0, green);
+    assert_eq!(to.flat[(4, 6)].0, green);
     assert_eq!(to.flat[(6, 2)].0, [90, 40, 130, 255]);
     Ok(())
 }

@@ -140,7 +140,7 @@ impl LayoutState {
             height = n.div_ceil(columns) as f32 * pitch;
         }
         self.content[1] = vec2(width, 36. + if n == 0 { 94. } else { height });
-        self.content[2] = vec2(208., 288.);
+        self.content[2] = vec2(208., 426.);
 
         let names = ctx.fonts(|fonts| {
             editor

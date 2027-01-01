@@ -223,7 +223,11 @@ pub fn original(name: &str) -> RgbaImage {
     image::load_from_memory(bytes).unwrap().into_rgba8()
 }
 pub fn load(name: &str) -> RgbaImage {
-    from_png(&root().join(name).with_extension("png"), name)
+    let mut icon = from_png(&root().join(name).with_extension("png"), name);
+    if name == "tools/wand" {
+        image::imageops::flip_horizontal_in_place(&mut icon);
+    }
+    icon
 }
 pub fn from_png(path: &Path, name: &str) -> RgbaImage {
     library::art(path)
@@ -377,7 +381,7 @@ fn cursor_image(name: &str, mut img: RgbaImage) -> (RgbaImage, Vec2) {
         "tools/picker" => (2, 13),
         "tools/select" => (3, 3),
         "tools/lasso" => (4, 12),
-        "tools/wand" => (12, 4),
+        "tools/wand" => (3, 2),
         "tools/line" => (3, 12),
         "tools/rectangle" | "tools/rectangle_filled" => (3, 4),
         _ => (7, 7),

@@ -1,7 +1,7 @@
 #[path = "region_preview.rs"]
 mod region_preview;
 #[path = "transform.rs"]
-mod transform;
+pub(super) mod transform;
 use super::*;
 use crate::model::Cell;
 use std::collections::HashSet;
@@ -147,6 +147,7 @@ pub(super) struct Tools {
     preview: Mask,
     outline: (std::sync::Weak<Mask>, Vec<Edge>),
     pub(super) under: Option<Stack>,
+    pub(super) paste: Option<transform::Floating>,
     moved: Option<Stack>,
     origin: Option<Stack>,
     pub(super) grid: u32,
@@ -245,6 +246,7 @@ impl Tools {
         self.path.clear();
         self.preview.clear();
         self.under = None;
+        self.paste = None;
         self.origin = None;
         self.moved = None;
     }
@@ -612,12 +614,12 @@ impl Editor {
             temporary = outline(&self.tools.preview);
             &temporary
         } else {
-            if self.tools.mask.is_empty() {
+            if self.tools.mask.is_empty() && self.tools.paste.is_none() {
                 return;
             }
             self.tools.perimeter()
         };
-        if edges.is_empty() {
+        if edges.is_empty() && grips.is_none() {
             return;
         }
         let period = 0.1;
