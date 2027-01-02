@@ -1,3 +1,5 @@
+#[path = "animated.rs"]
+mod animated;
 #[path = "atlas.rs"]
 mod atlas;
 use super::*;
@@ -22,6 +24,7 @@ struct Thumb {
     dimensions: (u32, u32),
     tex: TextureHandle,
     count: usize,
+    cover: usize,
     cols: usize,
     rows: usize,
 }
@@ -94,6 +97,7 @@ pub struct Library {
     index: atlas::Index,
     pub query: String,
     pub only: bool,
+    animated: animated::Animated,
     list: bool,
     zoom: i32,
     modified_sort: Sort,
@@ -148,6 +152,7 @@ impl Library {
     pub fn reset_explorer(&mut self) {
         self.query.clear();
         self.only = true;
+        self.animated.enabled = false;
         self.index.filter = Default::default();
         self.filter = None;
     }
@@ -172,13 +177,26 @@ impl Library {
         });
         all.into()
     }
-    fn thumbnails(ctx: Context) -> (ThumbSender, ThumbReceiver) {
+    fn thumbnails(ctx: Context, source: PathBuf, pack: PathBuf) -> (ThumbSender, ThumbReceiver) {
         let (send, rx) = mpsc::sync_channel::<(PathBuf, PathBuf)>(120);
         let (tx, recv) = mpsc::channel();
         std::thread::spawn(move || {
             while let Ok((key, path)) = rx.recv() {
                 let modified = path.extension().is_some_and(|ext| ext == "png");
-                let thumb = art(&path).ok().map(|img| frames::make(&key, img));
+                let thumb = art(&path).ok().map(|img| {
+                    let base = if modified {
+                        xnb::read(&source.join(&key)).ok()
+                    } else {
+                        None
+                    };
+                    if let Some(other) =
+                        frames::Companion::load(&key, &source, &pack, img.dimensions())
+                    {
+                        other.atlas(&key, img, base.as_ref())
+                    } else {
+                        frames::make_from(&key, img, base.as_ref())
+                    }
+                });
                 if tx.send((key, modified, thumb)).is_err() {
                     break;
                 }
@@ -191,19 +209,20 @@ impl Library {
         self.source = source.to_owned();
         self.all = catalog;
         self.index.reset();
+        self.animated = Default::default();
         self.filter = None;
         self.reveal = None;
         self.highlight = None;
         self.hover = None;
         self.cache.clear();
         // Discard outstanding thumbnail requests for the old installation.
-        (self.send, self.recv) = Self::thumbnails(ctx.clone());
+        (self.send, self.recv) = Self::thumbnails(ctx.clone(), source.to_owned(), self.dir.clone());
     }
     pub fn new(dir: PathBuf, source: PathBuf, state: PathBuf, ctx: Context) -> Self {
         let state = state.join(dir.file_name().unwrap());
         let palettes = palettes::Palettes::load(&state);
         let all = Self::catalog(&source);
-        let (send, recv) = Self::thumbnails(ctx);
+        let (send, recv) = Self::thumbnails(ctx, source.clone(), dir.clone());
         let base = dir.join("Content/Images");
         let edited: HashMap<_, _> = edited(&dir)
             .into_iter()
@@ -228,6 +247,7 @@ impl Library {
             index: Default::default(),
             query: String::new(),
             only: true,
+            animated: Default::default(),
             list: false,
             zoom: 0,
             modified_sort: Sort::Recent,
@@ -273,6 +293,7 @@ impl Library {
         self.edited.insert(k.to_owned(), time);
         self.filter = None;
         self.cache.remove(k);
+        self.cache.retain(|other, _| !frames::related(other, k));
     }
 
     fn sort(&self) -> Sort {
@@ -310,6 +331,7 @@ impl Library {
                 .or_else(|| raw.strip_prefix("id "))
                 .unwrap_or(stem),
         );
+        self.animated.cancel();
         self.visible.clear();
         self.visible
             .extend(self.all.iter().enumerate().filter_map(|(i, key)| {
@@ -484,6 +506,8 @@ impl Library {
                 .on_hover_cursor(CursorIcon::PointingHand);
             ui.selectable_value(&mut self.index.files, true, tr("Nombre de archivo"))
                 .on_hover_cursor(CursorIcon::PointingHand);
+            ui.separator();
+            pixel::checkbox(ui, &mut self.animated.enabled, tr("Animados"));
             if self.index.filter_label(ui) || before != self.index.files {
                 self.filter = None;
             }
@@ -538,6 +562,7 @@ impl Library {
                             .ctx()
                             .load_texture("thumb", a.image, TextureOptions::NEAREST),
                         count: a.count,
+                        cover: a.cover,
                         cols: a.cols,
                         rows: a.rows,
                     }),
@@ -549,9 +574,16 @@ impl Library {
     }
     fn cards(&mut self, ui: &mut Ui) -> Option<(PathBuf, TextureAction)> {
         self.update_visible();
-        let keys = &self.visible;
+        let animated = self.animated.enabled;
+        let order = self.sort();
+        let keys = self
+            .animated
+            .matches(ui, &self.all, &self.visible, &self.source, &self.dir);
         if keys.is_empty() {
             self.hover = None;
+            if self.animated.scanning() {
+                return None;
+            }
             if self.only && self.modified_count() == 0 {
                 ui.label(tr(
                     "Todavía no has modificado ninguna textura en este proyecto.",
@@ -583,8 +615,9 @@ impl Library {
             &self.query,
             &self.index.filter,
             self.only,
+            animated,
             self.list,
-            self.sort(),
+            order,
         );
         let mut scroll = ScrollArea::vertical()
             .auto_shrink([false, false])
@@ -667,7 +700,7 @@ impl Library {
                         pixel::card(&painter, rect, res.hovered());
                         let accent = ui.visuals().hyperlink_color;
                         if let Some(Some(t)) = self.cache.get(key) {
-                            let mut frame = 0;
+                            let mut frame = t.cover;
                             if t.count > 1 && res.hovered() {
                                 let start = self
                                     .hover
@@ -675,7 +708,12 @@ impl Library {
                                     .filter(|(k, _)| k == key)
                                     .map_or(now, |(_, time)| *time);
                                 hover = Some((key.clone(), start));
-                                frame = (((now - start) * 8.) as usize) % t.count;
+                                frame = frames::playback(
+                                    key,
+                                    t.count as u32,
+                                    ((now - start) * 8.) as u32,
+                                )
+                                .0 as usize;
                                 pixel::animate_after(ui.ctx(), 0.04);
                             }
                             let mut art = rect;
@@ -916,6 +954,7 @@ fn explorer_wheel_resizes_textures_in_both_views() {
             dimensions: (4, 8),
             tex: image,
             count: 2,
+            cover: 0,
             cols: 1,
             rows: 2,
         }),

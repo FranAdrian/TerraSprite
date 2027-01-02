@@ -268,7 +268,18 @@ fn category(prefix: &str, internal: &str, path: &Path) -> (&'static str, String)
         }
         "NPC" | "NPC_Head" | "NPC_Head_Boss" => "NPC",
         "Projectile" => "Proyectiles",
+        "Tiles"
+            if internal.contains("Cage")
+                || internal.ends_with("Jar")
+                || internal.ends_with("Bowl") =>
+        {
+            return ("Bloques", "Jaulas y frascos".into())
+        }
         "Tiles" => "Bloques",
+        "Liquid" => return ("Líquidos", "Superficie".into()),
+        "LiquidSlope" => return ("Líquidos", "Pendientes".into()),
+        "Waterfall" => return ("Líquidos", "Cascadas".into()),
+        "CageTop" => "Efectos",
         "Wall" => "Paredes",
         "Buff" => "Buff",
         "Gore" => "Gore",

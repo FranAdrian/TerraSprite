@@ -192,6 +192,7 @@ impl Library {
             .with_context(|| i18n::insert("No se pudo eliminar {}", png.display()))?;
         self.edited.remove(key);
         self.cache.remove(key);
+        self.cache.retain(|other, _| !frames::related(other, key));
         self.hover = None;
         self.filter = None;
         self.reveal = None;
@@ -237,6 +238,7 @@ impl App {
             Atlas => {
                 let lib = self.libraries.get_mut(&dir).unwrap();
                 lib.only = false;
+                lib.animated.enabled = false;
                 lib.query.clear();
                 lib.index.filter = Default::default();
                 lib.filter = None;

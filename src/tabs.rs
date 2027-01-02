@@ -1375,6 +1375,54 @@ mod tests {
     }
 
     #[test]
+    #[ignore]
+    fn autotile_popup_selects_connection_and_restores_patch() -> Result<()> {
+        let ctx = Context::default();
+        let mut app = App::new(&ctx);
+        let tmp = tempfile::tempdir()?;
+        app.source = SOURCE.into();
+        app.state = tmp.path().join("state");
+        app.open_canvas(&ctx, tmp.path().join("pack"), "Tiles_326.xnb".into())?;
+        let pos = find(&mut app, &ctx, "Autotiles · 3×3").center();
+        click(&mut app, &ctx, pos);
+        frame(&mut app, &ctx, vec![]);
+        let out = frame(&mut app, &ctx, vec![]);
+        let cells: Vec<_> = out
+            .shapes
+            .iter()
+            .filter_map(|s| {
+                let r = s.shape.visual_bounding_rect();
+                (matches!(s.shape.texture_id(),TextureId::Managed(id) if id!=0)
+                    && (r.width() - 24.).abs() < 0.1
+                    && (r.height() - 24.).abs() < 0.1
+                    && r.intersects(s.clip_rect))
+                .then_some(r)
+            })
+            .collect();
+        assert!(cells.len() >= 65, "{}", cells.len());
+        click(&mut app, &ctx, cells[cells.len() - 65].center());
+        let pos = find(&mut app, &ctx, "Autotiles · 1,1").center();
+        click(&mut app, &ctx, pos);
+        frame(&mut app, &ctx, vec![]);
+        let out = frame(&mut app, &ctx, vec![]);
+        let r = out
+            .shapes
+            .iter()
+            .rev()
+            .find_map(|s| match &s.shape {
+                Shape::Text(t) if t.galley.job.text == "Bloques conectados" => {
+                    Some(t.visual_bounding_rect())
+                }
+                _ => None,
+            })
+            .unwrap();
+        click(&mut app, &ctx, r.center());
+        find(&mut app, &ctx, "Autotiles · 3×3");
+        assert!(!app.any_dirty());
+        Ok(())
+    }
+
+    #[test]
     fn original_notice_and_frame_controls() -> Result<()> {
         let ctx = Context::default();
         let mut app = App::new(&ctx);

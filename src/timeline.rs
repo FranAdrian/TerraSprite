@@ -44,7 +44,15 @@ impl Editor {
         self.switch(dest);
     }
 
+    pub(super) fn packed_sheet(&self) -> Option<&frames::Sheet> {
+        self.sheet
+            .as_ref()
+            .filter(|_| self.layout != (self.stack.w, self.stack.h, 1))
+    }
     pub(super) fn cell(&self, index: u32) -> Cell {
+        if let Some(s) = self.packed_sheet() {
+            return s.cell(self.variant, index);
+        }
         let (w, h, _) = self.layout;
         let cols = self.stack.w.div_ceil(w);
         let x = index % cols * w;
@@ -66,6 +74,7 @@ impl Editor {
     pub(super) fn switch(&mut self, n: u32) {
         self.pencil.reset();
         self.clear_selection();
+        self.reverse = false;
         self.frame = n % self.layout.2;
         self.last = None;
         self.play = false;
@@ -73,6 +82,19 @@ impl Editor {
     pub(super) fn change_layout(&mut self, layout: (u32, u32, u32)) {
         self.play = false;
         self.switch(0);
+        if let Some(s) = &self.sheet {
+            let pack = layout != (self.stack.w, self.stack.h, 1);
+            if pack != self.packed_sheet().is_some() {
+                s.stack(&mut self.stack, pack);
+                s.stack(&mut self.saved_stack, pack);
+                s.image(&mut self.original_pixels, pack);
+                self.original.set(
+                    library::image_data(&self.original_pixels),
+                    TextureOptions::NEAREST,
+                );
+                self.refresh();
+            }
+        }
         self.layout = layout;
         self.pivot = [None; 2];
         self.fit = true;
@@ -97,7 +119,13 @@ impl Editor {
         if self.play {
             let delta = ((now - self.tick) * self.fps as f64).floor() as u32;
             if delta > 0 {
-                self.frame = (self.frame + delta % n) % n;
+                let phase = if self.reverse {
+                    2 * (n - 1) - self.frame
+                } else {
+                    self.frame
+                };
+                (self.frame, self.reverse) =
+                    frames::playback(&self.key, n, phase.wrapping_add(delta));
                 self.tick += delta as f64 / self.fps as f64;
             }
             // Playback stays live when the editor is visible on another monitor.
@@ -167,6 +195,113 @@ impl Editor {
                 )],
             );
             self.layout_options(ui, popup, hit);
+            if let Some(s) = self.packed_sheet().filter(|s| s.variants() > 1) {
+                let mut v = self.variant;
+                let label = |i: usize| {
+                    format!(
+                        "{} {} / {} · {} f",
+                        tr("Variante"),
+                        i + 1,
+                        s.variants(),
+                        s.layout(i).2
+                    )
+                };
+                ui.separator();
+                if let Some(chart) = &s.connections {
+                    let caption = if v == 0 {
+                        "3×3".to_owned()
+                    } else {
+                        format!(
+                            "{},{}",
+                            (v - 1) % chart.cols as usize + 1,
+                            (v - 1) / chart.cols as usize + 1
+                        )
+                    };
+                    ui.menu_button(format!("Autotiles · {caption}"), |ui| {
+                        if ui
+                            .selectable_label(v == 0, tr("Bloques conectados"))
+                            .clicked()
+                        {
+                            v = 0;
+                            ui.close_menu();
+                        }
+                        ui.separator();
+                        ui.spacing_mut().item_spacing = Vec2::splat(pixel::UNIT);
+                        let side = (((ui.ctx().screen_rect().width() - 72.) / chart.cols as f32)
+                            .min(28.)
+                            / 2.)
+                            .floor()
+                            .max(6.)
+                            * 2.;
+                        ScrollArea::vertical()
+                            .max_height((ui.ctx().screen_rect().height() * 0.53).min(460.))
+                            .show(ui, |ui| {
+                                for y in 0..chart.rows {
+                                    ui.horizontal(|ui| {
+                                        for x in 0..chart.cols {
+                                            let i = (x + chart.cols * y) as usize + 1;
+                                            let c = chart.cell(i, self.frame);
+                                            let (r, hit) = ui.allocate_exact_size(
+                                                Vec2::splat(side),
+                                                Sense::click(),
+                                            );
+                                            let p = ui.painter();
+                                            p.rect_filled(r, 0., ui.visuals().extreme_bg_color);
+                                            p.image(
+                                                if self.compare {
+                                                    self.original.id()
+                                                } else {
+                                                    self.texture.id()
+                                                },
+                                                r.shrink(2.),
+                                                self.uv(c),
+                                                Color32::WHITE,
+                                            );
+                                            if hit.hovered() || v == i {
+                                                p.rect_stroke(
+                                                    r,
+                                                    0.,
+                                                    Stroke::new(
+                                                        pixel::UNIT,
+                                                        ui.visuals().hyperlink_color,
+                                                    ),
+                                                    StrokeKind::Inside,
+                                                );
+                                            }
+                                            if hit.clicked() {
+                                                v = i;
+                                                ui.close_menu();
+                                            }
+                                            hit.on_hover_cursor(CursorIcon::PointingHand)
+                                                .on_hover_text(format!(
+                                                    "{} · {},{}",
+                                                    tr("Conexión"),
+                                                    x + 1,
+                                                    y + 1
+                                                ));
+                                        }
+                                    });
+                                }
+                            });
+                    });
+                } else {
+                    ComboBox::from_id_salt("tile-variant")
+                        .selected_text(label(v))
+                        .show_ui(ui, |ui| {
+                            for i in 0..s.variants() {
+                                ui.selectable_value(&mut v, i, label(i));
+                            }
+                        });
+                }
+                if v != self.variant {
+                    let layout = s.layout(v);
+                    let (frame, playing) = (self.frame, self.play);
+                    self.change_layout(layout);
+                    self.variant = v;
+                    self.frame = frame.min(layout.2 - 1);
+                    self.play = playing && layout.2 > 1;
+                }
+            }
             Ok(())
         })
         .inner?;
@@ -249,7 +384,11 @@ impl Editor {
             |ui| {
                 ui.set_min_width(212.);
                 if ui.button(tr("Detección automática")).clicked() {
-                    self.change_layout(self.detected);
+                    self.change_layout(
+                        self.sheet
+                            .as_ref()
+                            .map_or(self.detected, |s| s.layout(self.variant)),
+                    );
                     ui.memory_mut(|m| m.close_popup());
                 }
                 if ui.button(tr("Hoja completa")).clicked() {

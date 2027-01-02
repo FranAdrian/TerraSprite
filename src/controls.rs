@@ -243,7 +243,30 @@ impl Editor {
         canvas: &settings::CanvasPrefs,
     ) -> (Painter, Rect) {
         let cell = self.cell(self.frame);
-        let size = vec2(cell.w as f32, cell.h as f32);
+        let connected = self.packed_sheet().is_some_and(|s| s.connections.is_some());
+        let slopes = self.packed_sheet().and_then(|s| s.slopes);
+        if connected || slopes.is_some() {
+            pixel::checkbox(ui, &mut self.connected_preview, tr("Bloques conectados"));
+        }
+        let linked = !self.compare && (self.sheet.is_none() || self.packed_sheet().is_some());
+        if let Some(other) = self.companion.as_mut().filter(|_| linked) {
+            pixel::checkbox(ui, &mut other.enabled, &other.name);
+        }
+        let chart = self
+            .sheet
+            .as_ref()
+            .filter(|_| connected)
+            .and_then(|s| s.connections.as_ref())
+            .filter(|_| self.connected_preview);
+        let slopes = slopes.filter(|_| self.connected_preview);
+        let size = chart.map_or(
+            if slopes.is_some() {
+                Vec2::splat(32.)
+            } else {
+                vec2(cell.w as f32, cell.h as f32)
+            },
+            |c| Vec2::splat(c.extent() as f32),
+        );
         ui.spacing_mut().slider_width = pixel::track_width(ui, "%");
         pixel::slider(ui, &mut self.preview_zoom, 10., 800., "", "%");
         let (area, res) = ui.allocate_exact_size(
@@ -270,9 +293,62 @@ impl Editor {
         let rect = Rect::from_center_size(area.center() + self.preview_pan, extent);
         let painter = ui.painter_at(area);
         checker(&painter, rect.intersect(area), area.min, canvas);
-        painter.image(self.texture.id(), rect, self.uv(cell), Color32::WHITE);
+        let texture = if self.compare {
+            self.original.id()
+        } else {
+            self.texture.id()
+        };
+        let other = self
+            .companion
+            .as_ref()
+            .filter(|o| linked && o.enabled && (!o.plasma || self.variant == 0));
+        let mut tick = self.frame;
+        if other.is_some_and(|o| o.plasma) {
+            tick = (ui.input(|i| i.time) * self.fps as f64) as u32;
+            pixel::animate_after(ui.ctx(), 1. / self.fps as f64);
+        }
+        let draw = |c: crate::model::Cell, r: Rect| {
+            let overlay = |o: &frames::CompanionView| {
+                painter.image(o.texture.id(), r, o.uv(c, tick), Color32::WHITE)
+            };
+            if let Some(o) = other.filter(|o| o.behind) {
+                overlay(o);
+            }
+            painter.image(texture, r, self.uv(c), Color32::WHITE);
+            if let Some(o) = other.filter(|o| !o.behind) {
+                overlay(o);
+            }
+        };
+        let mut target = rect;
+        if let Some(chart) = chart {
+            let scale = extent.x / size.x;
+            for (part, x, y) in chart.parts(self.variant, self.frame) {
+                let r = Rect::from_min_size(
+                    rect.min + vec2(x as f32, y as f32) * scale,
+                    Vec2::splat(part.w as f32 * scale),
+                );
+                draw(part, r);
+                if part == cell {
+                    target = r;
+                }
+            }
+        } else if let Some(order) = slopes {
+            for (i, v) in order.into_iter().enumerate() {
+                let part = self.sheet.as_ref().unwrap().cell(v, 0);
+                let r = Rect::from_min_size(
+                    rect.min + vec2((i % 2) as f32, (i / 2) as f32) * extent * 0.5,
+                    extent * 0.5,
+                );
+                draw(part, r);
+                if v == self.variant {
+                    target = r;
+                }
+            }
+        } else {
+            draw(cell, rect);
+        }
         res.on_hover_text(tr("Rueda: zoom · Arrastrar: mover · Doble clic: ajustar"));
-        (painter, rect)
+        (painter, target)
     }
 }
 

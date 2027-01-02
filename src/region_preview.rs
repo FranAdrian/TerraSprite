@@ -123,11 +123,17 @@ impl Editor {
                 selection: Arc::downgrade(&self.tools.mask),
             });
         }
-        self.paint_region(painter, rect, cell);
+        self.paint_region(painter, rect, cell, false);
     }
 
     // Both views use the same cached mask and animation clock.
-    pub(in crate::editor) fn paint_region(&self, painter: &Painter, rect: Rect, cell: Cell) {
+    pub(in crate::editor) fn paint_region(
+        &self,
+        painter: &Painter,
+        rect: Rect,
+        cell: Cell,
+        preview_panel: bool,
+    ) {
         let Some(hover) = &self.tools.hover else {
             return;
         };
@@ -150,6 +156,27 @@ impl Editor {
                 pixel::legible(Color32::WHITE, accent).gamma_multiply(0.18)
             }
         };
+        // A joined wall preview advances by 16px for each 32px section.
+        if self.connected_preview
+            && self.variant == 0
+            && self
+                .packed_sheet()
+                .and_then(|s| s.connections.as_ref())
+                .is_some_and(|chart| chart.side == 32)
+            && preview_panel
+            && cell.w == 96
+        {
+            let unit = rect.width() / 4.;
+            for y in 0..3 {
+                for x in 0..3 {
+                    let offset = vec2(x as f32, y as f32);
+                    let dst = Rect::from_min_size(rect.min + offset * unit, Vec2::splat(unit * 2.));
+                    let uv = Rect::from_min_size((offset / 3.).to_pos2(), Vec2::splat(1. / 3.));
+                    painter.image(hover.texture.id(), dst, uv, tint);
+                }
+            }
+            return;
+        }
         // One texel per logical cell. Clip the last partial row/column on odd frames.
         let scale = rect.size() / vec2(cell.w as f32, cell.h as f32);
         let extent = hover.texture.size_vec2() * self.step as f32 * scale;

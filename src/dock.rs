@@ -174,17 +174,32 @@ impl LayoutState {
             editor.stack.layers.len() as f32 * row + layers::FOOTER + 4.,
         );
         let cell = editor.cell(editor.frame);
+        let sheet = editor.packed_sheet();
+        let extra = usize::from(editor.companion.is_some())
+            + usize::from(sheet.is_some_and(|s| s.connections.is_some() || s.slopes.is_some()));
         self.content[4] = vec2(
             196.,
-            32. + (196. * cell.h as f32 / cell.w as f32).clamp(84., 196.),
+            32. + 30. * extra as f32 + (196. * cell.h as f32 / cell.w as f32).clamp(84., 196.),
         );
         let frames = editor.layout.2 as f32 * 58. - 3.;
-        let width = if frames + 2. * EDGE <= screen.x {
-            frames.max(470.)
+        let controls = if sheet.is_some_and(|s| s.variants() > 1) {
+            660.
         } else {
             470.
         };
-        self.content[5] = vec2(width, if screen.x < 482. { 160. } else { 122. });
+        let width = if frames + 2. * EDGE <= screen.x {
+            frames.max(controls)
+        } else {
+            controls
+        };
+        self.content[5] = vec2(
+            width,
+            if screen.x < controls + 2. * EDGE {
+                160.
+            } else {
+                122.
+            },
+        );
     }
     fn detached_size(&self, id: usize, screen: Rect) -> Vec2 {
         let margins = vec2(EDGE * 2., header_height(id, true) + 4. + EDGE);

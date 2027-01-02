@@ -497,3 +497,13 @@ Seleccionar con mismo color actual|Select matching foreground color|选择与前
 Pasos por documento|Steps per document|每个文档的步数|प्रति दस्तावेज़ चरण|الخطوات لكل مستند|Étapes par document|প্রতি নথিতে ধাপ|Passos por documento
 Memoria por documento|Memory per document|每个文档的内存|प्रति दस्तावेज़ मेमोरी|الذاكرة لكل مستند|Mémoire par document|প্রতি নথিতে মেমরি|Memória por documento
 Transferir al fotograma anterior|Transfer to previous frame|传送到上一帧|पिछले फ़्रेम में भेजें|نقل إلى الإطار السابق|Transférer à l’image précédente|আগের ফ্রেমে পাঠান|Transferir para o quadro anterior
+Variante|Variant|变体|प्रकार|النمط|Variante|ধরন|Variante
+Bloques conectados|Connected blocks|连接方块|जुड़े ब्लॉक|كتل متصلة|Blocs connectés|সংযুক্ত ব্লক|Blocos conectados
+Conexión|Connection|连接|कनेक्शन|اتصال|Connexion|সংযোগ|Conexão
+Jaulas y frascos|Cages and jars|笼子和罐子|पिंजरे और जार|أقفاص وجرار|Cages et bocaux|খাঁচা ও জার|Gaiolas e potes
+Líquidos|Liquids|液体|तरल पदार्थ|سوائل|Liquides|তরল|Líquidos
+Superficie|Surface|表面|सतह|السطح|Surface|পৃষ্ঠ|Superfície
+Pendientes|Slopes|斜坡|ढलान|منحدرات|Pentes|ঢাল|Inclinações
+Cascadas|Waterfalls|瀑布|झरने|شلالات|Cascades|জলপ্রপাত|Cachoeiras
+Animados|Animated|动画|एनिमेटेड|متحركة|Animés|অ্যানিমেটেড|Animados
+Analizando animaciones|Scanning animations|正在扫描动画|एनिमेशन की जाँच|فحص الرسوم المتحركة|Analyse des animations|অ্যানিমেশন পরীক্ষা|Analisando animações

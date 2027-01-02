@@ -9,6 +9,7 @@ pub(super) struct Snapshot {
     pub(super) mask: Arc<Mask>,
     under: Option<Stack>,
     paste: Option<tools::transform::Floating>,
+    variant: usize,
     frame: u32,
     layout: (u32, u32, u32),
     step: u32,
@@ -83,6 +84,7 @@ impl Editor {
             mask: self.tools.mask.clone(),
             under: self.tools.under.clone(),
             paste: self.tools.paste.clone(),
+            variant: self.variant,
             frame: self.frame,
             layout: self.layout,
             // During a grid change the existing mask is still in the old units.
@@ -136,6 +138,12 @@ impl Editor {
         self.last = None;
         self.play = false;
         self.compare = false;
+        if self.sheet.is_some() {
+            if self.layout != target.layout {
+                self.change_layout(target.layout);
+            }
+            self.variant = target.variant;
+        }
         if self.stack != target.stack {
             self.stack = target.stack;
             self.refresh();

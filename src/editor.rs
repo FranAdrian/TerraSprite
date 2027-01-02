@@ -56,6 +56,11 @@ pub struct Editor {
     wand: tools::ColorMatch,
     stack: Stack,
     saved_stack: Stack,
+    sheet: Option<frames::Sheet>,
+    companion: Option<frames::CompanionView>,
+    reload_companion: bool,
+    connected_preview: bool,
+    variant: usize,
     original_pixels: RgbaImage,
     original: TextureHandle,
     texture: TextureHandle,
@@ -97,6 +102,7 @@ pub struct Editor {
     grid: bool,
     layout: (u32, u32, u32),
     detected: (u32, u32, u32),
+    reverse: bool,
     tick: f64,
     fps: u32,
     frame: u32,
@@ -157,6 +163,7 @@ impl Editor {
         self.dock = dock::LayoutState::load();
         // Keep the current shelf on read failure and report it on explicit use.
         let _ = self.brushes.reload(&mut self.tips);
+        self.reload_companion = true;
         self.tick = ctx.input(|i| i.time);
         self.panning = false;
         self.drag_sample = None;
@@ -215,7 +222,7 @@ impl Editor {
 
     pub fn open(lib: &Library, key: PathBuf, ctx: &Context) -> Result<Self> {
         let ui_icon = icons::key(&key);
-        let base = if let Some(n) = ui_icon {
+        let mut base = if let Some(n) = ui_icon {
             icons::original(n)
         } else if key == Path::new(ICON) {
             let path = lib.png(&key);
@@ -227,19 +234,16 @@ impl Editor {
         } else {
             xnb::read(&lib.source.join(&key))?
         };
+        let sheet = frames::Sheet::detect(&key, &base);
         let detected = if ui_icon.is_some() || key == Path::new(ICON) {
             (base.width(), base.height(), 1)
         } else {
-            frames::layout(&key, &base)
+            frames::resolve(&key, &base, sheet.as_ref())
         };
 
-        let original = ctx.load_texture(
-            "original",
-            library::image_data(&base),
-            TextureOptions::NEAREST,
-        );
+        let mut variant = 0;
         let png = lib.png(&key);
-        let stack = if let Some(n) = ui_icon {
+        let mut stack = if let Some(n) = ui_icon {
             let img = icons::from_png(&png, n);
             Stack::restore(&lib.layers(&key), img.clone()).unwrap_or_else(|_| Stack::new(img))
         } else if png.exists() {
@@ -255,7 +259,19 @@ impl Editor {
         let mut layout = detected;
         let mut fps = timeline::DEFAULT_FPS;
         if let Ok(b) = fs::read(lib.layers(&key).with_extension("view.json")) {
-            if let Ok(((w, h, n), rate)) = serde_json::from_slice::<((u32, u32, u32), u32)>(&b) {
+            if let (Some(s), Ok((v, full, rate))) =
+                (&sheet, serde_json::from_slice::<(usize, bool, u32)>(&b))
+            {
+                variant = v.min(s.variants() - 1);
+                layout = if full {
+                    (stack.w, stack.h, 1)
+                } else {
+                    s.layout(variant)
+                };
+                fps = rate.clamp(1, 60);
+            } else if let Ok(((w, h, n), rate)) =
+                serde_json::from_slice::<((u32, u32, u32), u32)>(&b)
+            {
                 if (w, h, n) == detected
                     || (w > 0
                         && h > 0
@@ -264,18 +280,36 @@ impl Editor {
                         && n == stack.w / w * (stack.h / h)
                         && n <= 512)
                 {
-                    layout = (w, h, n);
+                    if sheet.is_none() || (w, h, n) == (stack.w, stack.h, 1) {
+                        layout = (w, h, n);
+                    }
                     fps = rate.clamp(1, 60);
                 }
             }
         }
+        if let Some(s) = &sheet {
+            if layout != (stack.w, stack.h, 1) {
+                s.stack(&mut stack, true);
+                s.image(&mut base, true);
+            }
+        }
+        let original = ctx.load_texture(
+            "original",
+            library::image_data(&base),
+            TextureOptions::NEAREST,
+        );
         let flat = stack.composite();
         let texture = ctx.load_texture("art", library::image_data(&flat), TextureOptions::NEAREST);
         let saved_colors = fs::read(lib.state.join("brush-colors.json"))
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or([[0, 0, 0, 255], [0; 4]]);
+        let companion = frames::Companion::load(&key, &lib.source, &lib.dir, base.dimensions())
+            .map(|other| other.texture(ctx, sheet.as_ref()));
         Ok(Self {
+            companion,
+            reload_companion: false,
+            connected_preview: true,
             key,
             dirty: false,
             resize: None,
@@ -291,6 +325,8 @@ impl Editor {
             wand: Default::default(),
             saved_stack: stack.clone(),
             stack,
+            sheet,
+            variant,
             original_pixels: base,
             original,
             texture,
@@ -332,6 +368,7 @@ impl Editor {
             grid: true,
             layout,
             detected,
+            reverse: false,
             tick: 0.,
             fps,
             frame: 0,
@@ -340,7 +377,11 @@ impl Editor {
         })
     }
     pub fn save(&mut self, l: &mut Library) -> Result<()> {
-        self.stack.save(&l.layers(&self.key), &l.png(&self.key))?;
+        let mut disk = self.stack.clone();
+        if let Some(s) = self.packed_sheet() {
+            s.stack(&mut disk, false);
+        }
+        disk.save(&l.layers(&self.key), &l.png(&self.key))?;
         l.saved(&self.key);
         self.saved_stack = self.stack.clone();
         self.dirty = false;
@@ -390,8 +431,24 @@ impl Editor {
         keys: &Settings,
         shortcut: Option<usize>,
     ) -> Result<()> {
+        if std::mem::take(&mut self.reload_companion) {
+            if let Some(existing) = &self.companion {
+                let enabled = existing.enabled;
+                self.companion = frames::Companion::load(
+                    &self.key,
+                    &lib.source,
+                    &lib.dir,
+                    self.original_pixels.dimensions(),
+                )
+                .map(|other| {
+                    let mut view = other.texture(ctx, self.sheet.as_ref());
+                    view.enabled = enabled;
+                    view
+                });
+            }
+        }
         let mut palette = false;
-        let old_view = (self.layout, self.fps);
+        let old_view = (self.layout, self.fps, self.variant);
         let shortcut = if self.tools.path.is_empty()
             && self.tools.transform_drag.is_none()
             && self.tools.layer_start.is_none()
@@ -750,7 +807,7 @@ impl Editor {
                         self.preview_region(&painter, rect, cell, (x / self.step, y / self.step));
                         if self.tool == 2 {
                             if let Some((panel, area)) = &preview_target {
-                                self.paint_region(panel, *area, cell);
+                                self.paint_region(panel, *area, cell, true);
                             }
                         }
                         previewing = true;
@@ -937,10 +994,14 @@ impl Editor {
             )?;
             self.saved_colors = colors;
         }
-        if self.key != Path::new(ICON) && old_view != (self.layout, self.fps) {
+        if self.key != Path::new(ICON) && old_view != (self.layout, self.fps, self.variant) {
             model::atomic(
                 &lib.layers(&self.key).with_extension("view.json"),
-                &serde_json::to_vec(&(self.layout, self.fps))?,
+                &if self.sheet.is_some() {
+                    serde_json::to_vec(&(self.variant, self.packed_sheet().is_none(), self.fps))?
+                } else {
+                    serde_json::to_vec(&(self.layout, self.fps))?
+                },
             )?;
         }
         Ok(())
@@ -1450,4 +1511,110 @@ fn interface_icon_roundtrip() {
     e.save(&mut lib).unwrap();
     assert_eq!(open(&lib).flat, icons::original("tools/pencil"));
     std::fs::remove_dir_all(temp).unwrap();
+}
+#[test]
+#[ignore]
+fn campfire_seam_roundtrip() -> Result<()> {
+    let ctx = Context::default();
+    let _app = App::new(&ctx);
+    let tmp = tempfile::tempdir()?;
+    let mut lib = Library::new(
+        tmp.path().join("pack"),
+        SOURCE.into(),
+        tmp.path().join("data"),
+        ctx.clone(),
+    );
+    let key = PathBuf::from("Tiles_215.xnb");
+    let mut e = Editor::open(&lib, key.clone(), &ctx)?;
+    assert_eq!(e.layout, (48, 32, 8));
+    let raw = xnb::read(&lib.source.join(&key))?;
+    e.variant = 1;
+    e.switch(2);
+    let c = e.cell(2);
+    let ink = [123, 45, 67, 255];
+    e.record(e.stack.clone());
+    for x in [14, 16] {
+        for y in [14, 16] {
+            e.stack.paint_cell(c, x, y, 2, ink, false);
+        }
+    }
+    e.refresh();
+    let mut expected = raw.clone();
+    for x in [14, 15, 18, 19] {
+        for y in [14, 15, 18, 19] {
+            expected[(54 + x, 72 + y)] = image::Rgba(ink);
+        }
+    }
+    e.change_layout((raw.width(), raw.height(), 1));
+    assert!(
+        e.stack.layers[0].bytes.as_slice() == expected.as_raw(),
+        "{:?}",
+        e.stack.layers[0]
+            .bytes
+            .iter()
+            .zip(expected.as_raw())
+            .enumerate()
+            .find(|(_, (a, b))| a != b)
+    );
+    let expected = Stack::new(expected).composite();
+    assert!(e.flat == expected);
+    e.history(false);
+    assert_eq!(e.variant, 1);
+    assert!(!e.dirty);
+    e.history(true);
+    assert!(e.flat == expected);
+    e.change_layout(e.detected);
+    e.save(&mut lib)?;
+    assert!(library::art(&lib.png(&key))? == expected);
+    let mut reopened = Editor::open(&lib, key, &ctx)?;
+    reopened.change_layout((raw.width(), raw.height(), 1));
+    assert!(reopened.flat == expected && !reopened.dirty);
+    Ok(())
+}
+#[test]
+#[ignore]
+fn connected_patch_crosses_seam_and_roundtrips() -> Result<()> {
+    let ctx = Context::default();
+    let _app = App::new(&ctx);
+    let tmp = tempfile::tempdir()?;
+    let mut lib = Library::new(
+        tmp.path().join("pack"),
+        SOURCE.into(),
+        tmp.path().join("data"),
+        ctx.clone(),
+    );
+    let key = PathBuf::from("Tiles_326.xnb");
+    let mut e = Editor::open(&lib, key.clone(), &ctx)?;
+    let mut raw = e.original_pixels.clone();
+    e.sheet.as_ref().unwrap().image(&mut raw, false);
+    assert_eq!(e.layout, (48, 48, 8));
+    e.switch(3);
+    let cell = e.cell(3);
+    e.record(e.stack.clone());
+    for (x, y, rx, ry) in [
+        (14, 14, 14, 68),
+        (16, 14, 18, 14),
+        (14, 16, 14, 0),
+        (16, 16, 18, 18),
+    ] {
+        e.stack.paint_cell(cell, x, y, 2, [5, 21, 89, 255], false);
+        for dx in 0..2 {
+            for dy in 0..2 {
+                raw[(rx + dx, 270 + ry + dy)] = image::Rgba([5, 21, 89, 255]);
+            }
+        }
+    }
+    e.refresh();
+    e.change_layout((234, 720, 1));
+    assert!(e.stack.layers[0].bytes.as_slice() == raw.as_raw());
+    e.history(false);
+    assert_eq!(e.frame, 3);
+    assert!(!e.dirty);
+    e.history(true);
+    e.change_layout(e.detected);
+    e.save(&mut lib)?;
+    let mut reopened = Editor::open(&lib, key, &ctx)?;
+    reopened.change_layout((234, 720, 1));
+    assert!(reopened.stack.layers[0].bytes.as_slice() == raw.as_raw());
+    Ok(())
 }
