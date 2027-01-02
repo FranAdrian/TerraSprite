@@ -45,29 +45,12 @@ impl Editor {
                 self.clear_selection();
                 self.tools.grid = self.step;
             }
-            let can_compare = self.available(12);
-            let can_split = self.key != Path::new(ICON) && icons::key(&self.key).is_none();
-            let popup = ui.make_persistent_id("frame-layout");
-            let eye = ("menus/original", tr("Ver original"), self.compare);
-            let film = (
-                "ui/film_strip",
-                tr("Fotogramas"),
-                ui.memory(|m| m.is_popup_open(popup)),
-            );
-            let (original, frames) = match (can_compare, can_split) {
-                (true, true) => {
-                    let [a, b] = pixel::labeled_strip(ui, [eye, film]);
-                    (Some(a), Some(b))
-                }
-                (true, false) => (pixel::labeled_strip(ui, [eye]).into_iter().next(), None),
-                (false, true) => (None, pixel::labeled_strip(ui, [film]).into_iter().next()),
-                (false, false) => (None, None),
-            };
-            if let Some(hit) = original {
+            if self.available(12) {
+                let [hit] = pixel::labeled_strip(
+                    ui,
+                    [("menus/original", tr("Ver original"), self.compare)],
+                );
                 self.compare ^= hit.on_hover_text(keys.hint(12)).clicked();
-            }
-            if let Some(hit) = frames {
-                self.layout_options(ui, popup, hit);
             }
             ui.separator();
             self.symmetry_buttons(ui);

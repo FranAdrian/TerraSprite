@@ -113,6 +113,14 @@ fn header_height(id: usize, floating: bool) -> f32 {
     title + if floating { TOP_EDGE } else { 0. }
 }
 
+fn minimum_height(id: usize, floating: bool) -> f32 {
+    if id == 0 {
+        header_height(id, floating) + 4. + 30. + EDGE
+    } else {
+        100.
+    }
+}
+
 impl LayoutState {
     // Measure once at pointer-down, before the panel moves to its floating layer.
     // Scroll areas otherwise report the entire dock extent as their required size.
@@ -172,15 +180,15 @@ impl LayoutState {
         );
         let frames = editor.layout.2 as f32 * 58. - 3.;
         let width = if frames + 2. * EDGE <= screen.x {
-            frames.max(336.)
+            frames.max(470.)
         } else {
-            336.
+            470.
         };
-        self.content[5] = vec2(width, if screen.x < 348. { 160. } else { 122. });
+        self.content[5] = vec2(width, if screen.x < 482. { 160. } else { 122. });
     }
     fn detached_size(&self, id: usize, screen: Rect) -> Vec2 {
         let margins = vec2(EDGE * 2., header_height(id, true) + 4. + EDGE);
-        let min = vec2(if id == 0 { 60. } else { 132. }, 100.);
+        let min = vec2(if id == 0 { 60. } else { 132. }, minimum_height(id, true));
         (self.content[id] + margins)
             .ceil()
             .max(min)
@@ -337,10 +345,11 @@ impl LayoutState {
             if side == FLOAT {
                 for id in ids {
                     let [x, y, w, h] = self.windows[id];
+                    let min_height = minimum_height(id, true);
                     let min_width = if id == 0 { 48. } else { 132. };
                     let size = vec2(
                         w.clamp(min_width, screen.width().max(min_width)),
-                        h.clamp(100., screen.height().max(100.)),
+                        h.clamp(min_height, screen.height().max(min_height)),
                     );
                     let pos = pos2(
                         x.clamp(screen.left(), (screen.right() - size.x).max(screen.left())),
@@ -359,7 +368,7 @@ impl LayoutState {
                             if self.grab.is_some_and(|(i, _)| i == id) {
                                 return;
                             }
-                            self.resize_handles(ui, id, r, screen, vec2(min_width, 100.));
+                            self.resize_handles(ui, id, r, screen, vec2(min_width, min_height));
                         });
                 }
                 continue;
@@ -373,6 +382,7 @@ impl LayoutState {
             };
             let min = match side {
                 _ if vertical && ids.as_slice() == [0] => 52.,
+                _ if !vertical && ids.as_slice() == [0] => minimum_height(0, false) + 5.,
                 OUTER_LEFT | OUTER_RIGHT => 132.,
                 0 | 1 => 175.,
                 _ if ids.contains(&3) => 96.,

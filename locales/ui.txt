@@ -494,3 +494,6 @@ Ordenar colores|Sort colors|颜色排序|रंग क्रमबद्ध क�
 Ascendente|Ascending|升序|आरोही|تصاعدي|Croissant|ঊর্ধ্বক্রম|Crescente
 Descendente|Descending|降序|अवरोही|تنازلي|Décroissant|অধঃক্রম|Decrescente
 Seleccionar con mismo color actual|Select matching foreground color|选择与前景色相同的像素|समान अग्रभूमि रंग चुनें|تحديد لون المقدمة المطابق|Sélectionner la couleur de premier plan|একই রং নির্বাচন করুন|Selecionar mesma cor primária
+Pasos por documento|Steps per document|每个文档的步数|प्रति दस्तावेज़ चरण|الخطوات لكل مستند|Étapes par document|প্রতি নথিতে ধাপ|Passos por documento
+Memoria por documento|Memory per document|每个文档的内存|प्रति दस्तावेज़ मेमोरी|الذاكرة لكل مستند|Mémoire par document|প্রতি নথিতে মেমরি|Memória por documento
+Transferir al fotograma anterior|Transfer to previous frame|传送到上一帧|पिछले फ़्रेम में भेजें|نقل إلى الإطار السابق|Transférer à l’image précédente|আগের ফ্রেমে পাঠান|Transferir para o quadro anterior

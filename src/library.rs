@@ -11,6 +11,13 @@ use std::{
 pub use textures::TextureAction;
 type ThumbSender = mpsc::SyncSender<(PathBuf, PathBuf)>;
 type ThumbReceiver = mpsc::Receiver<(PathBuf, bool, Option<frames::Atlas>)>;
+// Search and category indicators share a single one-second cycle.
+fn filter_pulse(ui: &Ui) -> bool {
+    let phase = ui.input(|i| i.time.rem_euclid(1.));
+    pixel::animate_after(ui.ctx(), 0.5 - phase.rem_euclid(0.5));
+    phase < 0.5
+}
+
 struct Thumb {
     dimensions: (u32, u32),
     tex: TextureHandle,
@@ -98,6 +105,8 @@ pub struct Library {
     pub palettes: palettes::Palettes,
     cache: HashMap<PathBuf, Option<Thumb>>,
     hover: Option<(PathBuf, f64)>,
+    tooltip_paused: bool,
+    scroll_position: f32,
     send: ThumbSender,
     recv: ThumbReceiver,
 }
@@ -230,6 +239,8 @@ impl Library {
             palettes,
             cache: HashMap::new(),
             hover: None,
+            tooltip_paused: false,
+            scroll_position: 0.,
             send,
             recv,
         }
@@ -347,15 +358,30 @@ impl Library {
 
     fn toolbar(&mut self, ui: &mut Ui) {
         ui.horizontal_wrapped(|ui| {
-            ui.add(icons::image(
+            let pulse = !self.query.is_empty() && filter_pulse(ui);
+            let accent = ui.visuals().hyperlink_color;
+            let bg = if pulse {
+                accent
+            } else {
+                ui.visuals().extreme_bg_color
+            };
+            let fg = pixel::legible(ui.visuals().text_color(), bg);
+            let behind = ui.painter().add(Shape::Noop);
+            let glass = ui.add(icons::image(
                 ui,
                 "ui/magnifying_glass",
-                ui.visuals().text_color(),
+                if pulse { fg } else { ui.visuals().text_color() },
             ));
+            if pulse {
+                ui.painter()
+                    .set(behind, Shape::rect_filled(glass.rect.expand(2.), 0., bg));
+            }
             const CLEAR_WIDTH: i8 = 26;
             let field = pixel::text_field(
                 ui,
                 TextEdit::singleline(&mut self.query)
+                    .background_color(bg)
+                    .text_color(fg)
                     .hint_text(tr("ID, nombre o archivo"))
                     .desired_width(196.)
                     .margin(Margin {
@@ -374,9 +400,13 @@ impl Library {
                 let clear = ui
                     .interact(r, field.id.with("clear"), Sense::click())
                     .on_hover_cursor(CursorIcon::PointingHand);
-                let mut color = ui.visuals().text_color();
+                let mut color = fg;
                 if clear.hovered() || clear.is_pointer_button_down_on() {
-                    let bg = ui.visuals().hyperlink_color;
+                    let bg = if pulse {
+                        ui.visuals().extreme_bg_color
+                    } else {
+                        accent
+                    };
                     let mut mesh = Mesh::default();
                     for (row, width) in [4., 6., 8., 10., 10., 10., 10., 8., 6., 4.]
                         .into_iter()
@@ -589,6 +619,20 @@ impl Library {
                 self.highlight = None;
             }
         }
+        let scroll_id = ui.make_persistent_id(Id::new(salt));
+        let y = egui::scroll_area::State::load(ui.ctx(), scroll_id).map_or(0., |s| s.offset.y);
+        let (wheel, moved) = ui.input(|i| {
+            (
+                i.raw_scroll_delta != Vec2::ZERO,
+                i.pointer.delta() != Vec2::ZERO,
+            )
+        });
+        if (wheel && ui.rect_contains_pointer(viewport)) || y != self.scroll_position {
+            self.tooltip_paused = true;
+        } else if moved {
+            self.tooltip_paused = false;
+        }
+        self.scroll_position = y;
         let mut pick = None;
         let mut hover = None;
         let mut keep = HashSet::new();
@@ -760,6 +804,7 @@ impl Library {
                             }
                         });
                         if res.hovered()
+                            && !self.tooltip_paused
                             && !res.context_menu_opened()
                             && !ui.input(|i| i.pointer.any_down())
                         {
@@ -822,7 +867,9 @@ impl Library {
                                 p.galley(r.min + Vec2::splat(10.), text, ui.visuals().text_color());
                             }
                         }
-                        if res.clicked() {
+                        if res.middle_clicked() {
+                            pick = Some((key.clone(), TextureAction::Background));
+                        } else if res.clicked() {
                             pick = Some((key.clone(), TextureAction::Open));
                         }
                     }

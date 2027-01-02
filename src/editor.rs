@@ -60,6 +60,7 @@ pub struct Editor {
     original: TextureHandle,
     texture: TextureHandle,
     flat: RgbaImage,
+    limits: settings::HistoryLimits,
     undo: Vec<history::Snapshot>,
     redo: Vec<history::Snapshot>,
     hue: f32,
@@ -294,6 +295,7 @@ impl Editor {
             original,
             texture,
             flat,
+            limits: settings::HistoryLimits::default(),
             undo: vec![],
             redo: vec![],
             hue: 0.45,
@@ -465,7 +467,9 @@ impl Editor {
         }
         let mut timeline_result = Ok(());
         let mut preview_target = None;
-        layout.show(ctx, animated, |id, ui, panels| match id {
+        let show_timeline =
+            animated || (self.key != Path::new(ICON) && icons::key(&self.key).is_none());
+        layout.show(ctx, show_timeline, |id, ui, panels| match id {
             0 => {
                 ui.spacing_mut().item_spacing.y = 4.;
                 ui.horizontal_wrapped(|ui| {

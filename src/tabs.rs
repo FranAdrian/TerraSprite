@@ -174,28 +174,30 @@ impl Tab {
         let left = r.left() + 34.;
         let available = close_rect.left() - left - 4.;
         let text_color = tab_color(ui, fill);
-        let layout = |title: &str| {
-            let mut job = egui::text::LayoutJob::simple_singleline(
-                title.to_owned(),
-                FontId::proportional(pixel::TYPE),
+        if available >= 18. {
+            let layout = |title: &str| {
+                let mut job = egui::text::LayoutJob::simple_singleline(
+                    title.to_owned(),
+                    FontId::proportional(pixel::TYPE),
+                    text_color,
+                );
+                job.wrap.max_width = available;
+                job.wrap.max_rows = 1;
+                job.wrap.break_anywhere = true;
+                p.layout_job(job)
+            };
+            let mut label = layout(&text);
+            if label.elided {
+                if let Some(stem) = text.strip_suffix(".xnb") {
+                    label = layout(stem);
+                }
+            }
+            p.galley(
+                pos2(left, r.center().y - label.size().y / 2.).round(),
+                label,
                 text_color,
             );
-            job.wrap.max_width = available;
-            job.wrap.max_rows = 1;
-            job.wrap.break_anywhere = true;
-            p.layout_job(job)
-        };
-        let mut label = layout(&text);
-        if label.elided {
-            if let Some(stem) = text.strip_suffix(".xnb") {
-                label = layout(stem);
-            }
         }
-        p.galley(
-            pos2(left, r.center().y - label.size().y / 2.).round(),
-            label,
-            text_color,
-        );
         if !dragging && close.hovered() {
             p.rect_filled(close_rect, 0., v.widgets.hovered.bg_fill);
         }
@@ -339,7 +341,9 @@ impl TabBar {
             return None;
         }
         let mut result = None;
-        if tabs.len() as f32 * 154. > ui.available_width() + 4. {
+        // Reserve the thumbnail, close control and inter-tab gap even at minimum width.
+        const MIN_PITCH: f32 = 70.;
+        if tabs.len() as f32 * MIN_PITCH > ui.available_width() + 4. {
             ui.menu_button("…", |ui| {
                 ScrollArea::vertical().max_height(350.).show(ui, |ui| {
                     for (i, tab) in tabs.iter().enumerate() {
@@ -371,7 +375,7 @@ impl TabBar {
 
         // Never leave a clipped close button detached from its filename.
         let size = ui.available_size();
-        let slots = (((size.x + 4.) / 154.).floor() as usize).clamp(1, tabs.len());
+        let slots = (((size.x + 4.) / MIN_PITCH).floor() as usize).clamp(1, tabs.len());
         if self.reveal || slots != self.slots {
             if let Some(i) = active {
                 self.first = self.first.clamp((i + 1).saturating_sub(slots), i);
@@ -648,14 +652,24 @@ impl App {
         project: PathBuf,
         key: PathBuf,
     ) -> Result<()> {
+        let i = self.ensure_canvas(ctx, project, key)?;
+        self.navigate(ctx, Page::Canvas(i));
+        Ok(())
+    }
+
+    pub(super) fn ensure_canvas(
+        &mut self,
+        ctx: &Context,
+        project: PathBuf,
+        key: PathBuf,
+    ) -> Result<usize> {
         // A document belongs to a pack. Two packs can edit the same XNB independently.
         if let Some(i) = self
             .tabs
             .iter()
             .position(|t| t.project == project && t.editor.key == key)
         {
-            self.navigate(ctx, Page::Canvas(i));
-            return Ok(());
+            return Ok(i);
         }
         let lib = self.libraries.entry(project.clone()).or_insert_with(|| {
             if icons::key(&key).is_some() {
@@ -676,13 +690,14 @@ impl App {
         });
         let mut editor = Editor::open(lib, key, ctx)?;
         editor.defaults(&self.prefs.canvas);
+        editor.set_history_limits(self.prefs.history);
         // Start a fresh workspace with the pair saved by the first project.
         if self.tabs.is_empty() {
             self.tab_colors = Some(editor.click_colors());
         }
         self.tabs.push(Tab { project, editor });
-        self.navigate(ctx, Page::Canvas(self.tabs.len() - 1));
-        Ok(())
+        ctx.request_repaint();
+        Ok(self.tabs.len() - 1)
     }
 
     pub(super) fn save_tab(&mut self, ctx: &Context, i: usize) -> Result<()> {
@@ -1107,6 +1122,18 @@ mod tests {
         assert_eq!(source::initial(&app.state), app.source);
         assert!(app.source.join("Item_1.xnb").is_file());
         assert!(!app.libraries[&project].only);
+        let files = find(&mut app, &ctx, "Nombre de archivo");
+        click(&mut app, &ctx, files.center());
+        app.libraries.get_mut(&project).unwrap().query = "Item_1.xnb".into();
+        for _ in 0..2 {
+            let card = find(&mut app, &ctx, "Item_1");
+            click_button(&mut app, &ctx, card.center(), PointerButton::Middle);
+            assert!(matches!(&app.page, Page::Explorer(dir) if dir == &project));
+            assert_eq!(app.tabs.len(), 1);
+            assert_eq!(app.tabs[0].editor.key, Path::new("Item_1.xnb"));
+            assert_eq!(app.libraries[&project].query, "Item_1.xnb");
+        }
+        app.libraries.get_mut(&project).unwrap().query.clear();
         find(&mut app, &ctx, "Crear Atlas");
         app.open_project(&ctx, project.clone());
         assert!(app.libraries[&project].only);
@@ -1358,8 +1385,9 @@ mod tests {
         app.tabs[0].editor.key = "sheet.xnb".into();
         let eye = find(&mut app, &ctx, "Ver original");
         let film = find(&mut app, &ctx, "Fotogramas");
-        assert_eq!(eye.top(), film.top());
-        assert!(eye.right() < film.left());
+        let fps = find(&mut app, &ctx, "8 fps");
+        assert!(film.top() > eye.bottom());
+        assert!(fps.right() < film.left() && fps.y_range().intersects(film.y_range()));
         let size = find(&mut app, &ctx, "1px");
         click(&mut app, &ctx, eye.center());
         assert!(app.editor().unwrap().checked(12));

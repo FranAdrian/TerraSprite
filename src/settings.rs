@@ -126,6 +126,25 @@ pub fn toggle_fullscreen(ctx: &Context) {
     // when it leaves borderless fullscreen.
     ctx.send_viewport_cmd(ViewportCommand::Fullscreen(!fullscreen(ctx)));
 }
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq)]
+#[serde(default)]
+pub struct HistoryLimits {
+    pub steps: u32,
+    pub mib: u32,
+}
+impl Default for HistoryLimits {
+    fn default() -> Self {
+        Self {
+            steps: 200,
+            mib: 256,
+        }
+    }
+}
+impl HistoryLimits {
+    const MAX_STEPS: u32 = 999;
+    const MAX_MIB: u32 = 4096;
+}
+
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
 #[serde(default)]
 pub struct Settings {
@@ -135,6 +154,7 @@ pub struct Settings {
     ui_scale: Option<u8>,
     auto_contrast: bool,
     pub canvas: CanvasPrefs,
+    pub history: HistoryLimits,
     colors: Colors,
     #[serde(default)]
     keymap_version: u8,
@@ -149,6 +169,7 @@ impl Default for Settings {
             auto_contrast: true,
             colors: LIGHT,
             canvas: CanvasPrefs::default(),
+            history: HistoryLimits::default(),
             keymap_version: KEYMAP_VERSION,
             keys: [
                 "B",
@@ -312,6 +333,8 @@ impl Settings {
                 prefs.keys.push(k)
             }
         }
+        prefs.history.steps = prefs.history.steps.clamp(1, HistoryLimits::MAX_STEPS);
+        prefs.history.mib = prefs.history.mib.clamp(1, HistoryLimits::MAX_MIB);
         prefs.canvas.step = prefs.canvas.step.clamp(1, 2);
         prefs.ui_scale = prefs.ui_scale.filter(|s| (1..=6).contains(s));
         prefs.canvas.tile = prefs.canvas.tile.clamp(4, 48);
@@ -613,7 +636,27 @@ impl Dialog {
             editor::checker(ui.painter(), r, r.min, c);
             if ui.button(tr("Restablecer lienzo")).clicked() {
                 *c = CanvasPrefs::default();
+                self.draft.history = HistoryLimits::default();
             }
+            ui.separator();
+            ui.label(tr("Historial de deshacer"));
+            let limits = &mut self.draft.history;
+            pixel::slider(
+                ui,
+                &mut limits.steps,
+                1.,
+                HistoryLimits::MAX_STEPS as f64,
+                tr("Pasos por documento"),
+                "",
+            );
+            pixel::slider(
+                ui,
+                &mut limits.mib,
+                1.,
+                HistoryLimits::MAX_MIB as f64,
+                tr("Memoria por documento"),
+                " MiB",
+            );
         } else if self.tab == 2 {
             ui.label(tr(
                 "Elige una acción y pulsa las teclas. Esc cancela la captura.",

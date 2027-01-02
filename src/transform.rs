@@ -76,8 +76,8 @@ pub(super) enum Op {
 // the mapping from destination to source shared across previews and undo.
 #[derive(Clone)]
 pub(in crate::editor) struct Floating {
-    image: std::sync::Arc<RgbaImage>,
-    selection: Option<std::sync::Arc<Mask>>,
+    pub(in crate::editor) image: std::sync::Arc<RgbaImage>,
+    pub(in crate::editor) selection: Option<std::sync::Arc<Mask>>,
     area: Bounds,
     center: Vec2,
     u: Vec2,

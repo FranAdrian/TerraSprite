@@ -1,4 +1,4 @@
-# TerraSprite 0.8.0 · Rust for Windows x64
+# TerraSprite 0.9.0 · Rust for Windows x64
 
 - **[Windows x64 · App and resources (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** includes the compiled app, editable icons, logo, fonts, translations, licenses, and this guide.
 - **[Windows x64 · App, resources and Rust source (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64-with-source.zip)** includes everything above and the full project in `source/`.
@@ -8,7 +8,7 @@ Extract either ZIP into a new folder you can write to and double-click **TerraSp
 
 The executable includes the interface, icons, fonts, and translations. TerraSprite stores your projects and preferences in your Windows user profile. The Rust version uses egui and OpenGL. It reads Windows XNB v5 files containing RGBA Texture2D textures directly, using an LZX decompressor written in Rust. You don't need XNA or .NET.
 
-# TerraSprite 0.8.0 · Rust para Windows x64
+# TerraSprite 0.9.0 · Rust para Windows x64
 
 - **[Windows x64 · Aplicación y recursos (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64.zip)** incluye el programa compilado, iconos editables, logo, fuentes, traducciones, licencias y esta guía.
 - **[Windows x64 · Aplicación, recursos y código Rust (ZIP)](https://github.com/FranAdrian/TerraSprite/releases/latest/download/TerraSprite-Windows-x64-with-source.zip)** incluye todo lo anterior y el proyecto completo en `source/`.

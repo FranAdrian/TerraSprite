@@ -592,6 +592,11 @@ if ui.add_enabled(!lib.edited.is_empty(),Button::new(tr("Abrir Terraria en Steam
                             tab.editor.defaults(&d.draft.canvas);
                         }
                     }
+                    if self.prefs.history != d.draft.history {
+                        for tab in &mut self.tabs {
+                            tab.editor.set_history_limits(d.draft.history);
+                        }
+                    }
                     self.prefs = d.draft.clone();
                 }
                 self.prefs.apply(ctx);

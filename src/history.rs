@@ -14,7 +14,69 @@ pub(super) struct Snapshot {
     step: u32,
 }
 
+// Estimate retained allocations once, including shared layers and floating pastes.
+#[derive(Default)]
+struct Usage {
+    seen: std::collections::HashSet<*const ()>,
+    bytes: usize,
+}
+impl Usage {
+    fn shared<T>(&mut self, data: &Arc<T>, bytes: usize) {
+        if self.seen.insert(Arc::as_ptr(data).cast()) {
+            self.bytes += bytes + size_of::<T>() + 2 * size_of::<usize>();
+        }
+    }
+    fn mask(&mut self, mask: &Arc<Mask>) {
+        let slots = (mask.capacity() * 8 / 7).next_power_of_two();
+        self.shared(mask, slots * (size_of::<(i32, i32)>() + 1));
+    }
+    fn count(&mut self, state: &Snapshot) {
+        self.bytes += size_of::<Snapshot>();
+        for stack in std::iter::once(&state.stack).chain(&state.under) {
+            self.bytes += stack.layers.capacity() * size_of::<crate::model::Layer>();
+            for layer in &stack.layers {
+                self.bytes += layer.name.capacity();
+                self.shared(&layer.bytes, layer.bytes.capacity());
+            }
+        }
+        self.mask(&state.mask);
+        if let Some(paste) = &state.paste {
+            self.shared(&paste.image, paste.image.as_raw().capacity());
+            if let Some(mask) = &paste.selection {
+                self.mask(mask);
+            }
+        }
+    }
+}
+
 impl Editor {
+    pub fn set_history_limits(&mut self, limits: settings::HistoryLimits) {
+        self.limits = limits;
+        self.trim_history();
+    }
+    fn trim_history(&mut self) {
+        let mut usage = Usage::default();
+        let mut keep = [0, 0];
+        // Walk outwards from the current state, keeping both stacks contiguous.
+        let stacks = [&self.undo, &self.redo];
+        'budget: for depth in 0..self.undo.len().max(self.redo.len()) {
+            for (i, stack) in stacks.iter().enumerate() {
+                if depth >= stack.len() {
+                    continue;
+                }
+                usage.count(&stack[stack.len() - depth - 1]);
+                if keep[0] + keep[1] >= self.limits.steps as usize
+                    || usage.bytes > self.limits.mib as usize * 1024 * 1024
+                {
+                    break 'budget;
+                }
+                keep[i] += 1;
+            }
+        }
+        self.undo.drain(..self.undo.len() - keep[0]);
+        self.redo.drain(..self.redo.len() - keep[1]);
+    }
+
     fn snapshot(&self, stack: Stack) -> Snapshot {
         Snapshot {
             stack,
@@ -36,10 +98,7 @@ impl Editor {
         self.pencil.reset();
         self.redo.clear();
         self.undo.push(self.snapshot(old));
-        let cap = (96_000_000 / self.flat.as_raw().len()).clamp(1, 80);
-        if self.undo.len() > cap {
-            self.undo.drain(..self.undo.len() - cap);
-        }
+        self.trim_history();
     }
 
     pub(super) fn set_selection(&mut self, mask: Mask) {
@@ -67,6 +126,7 @@ impl Editor {
         let current = self.snapshot(self.stack.clone());
         let to = if redo { &mut self.undo } else { &mut self.redo };
         to.push(current);
+        self.trim_history();
 
         let selection_changed = !self.tools.mask.is_empty()
             || !target.mask.is_empty()
@@ -177,5 +237,51 @@ fn selection_history_preserves_pixels_grid_and_frame() -> Result<()> {
     e.history(false);
     e.history(true);
     assert!(!e.dirty);
+    Ok(())
+}
+
+#[test]
+fn history_budget_counts_shared_layers_once_and_limits_both_stacks() -> Result<()> {
+    let ctx = Context::default();
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let lib = Library::new(
+        root.join("pack"),
+        root.join("src"),
+        root.join("data"),
+        ctx.clone(),
+    );
+    let mut e = Editor::open(&lib, ICON.into(), &ctx)?;
+    let mut limits = settings::HistoryLimits { steps: 3, mib: 1 };
+    e.set_history_limits(limits);
+    let mut stack = Stack::new(RgbaImage::new(400, 400));
+    for opacity in 1..=5 {
+        stack.layers[0].opacity = opacity;
+        e.record(stack.clone());
+    }
+    assert_eq!(e.undo.len(), 3);
+    assert_eq!(e.undo[0].stack.layers[0].opacity, 3);
+    e.history(false);
+    assert_eq!((e.undo.len(), e.redo.len()), (2, 1));
+    limits.steps = 2;
+    e.set_history_limits(limits);
+    assert_eq!((e.undo.len(), e.redo.len()), (1, 1));
+    Arc::make_mut(&mut stack.layers[0].bytes)[0] = 1;
+    e.record(stack);
+    assert_eq!((e.undo.len(), e.redo.len()), (1, 0));
+    assert_eq!(e.undo[0].stack.layers[0].bytes[0], 1);
+    Ok(())
+}
+
+#[test]
+fn history_preferences_migrate_and_persist() -> Result<()> {
+    let mut prefs: Settings = serde_json::from_str("{}")?;
+    assert_eq!((prefs.history.steps, prefs.history.mib), (200, 256));
+    prefs.history.steps = 420;
+    prefs.history.mib = 1024;
+    let tmp = tempfile::tempdir()?;
+    let path = tmp.path().join("settings.json");
+    std::fs::write(&path, serde_json::to_vec(&prefs)?)?;
+    assert!(Settings::load(&path).history == prefs.history);
     Ok(())
 }

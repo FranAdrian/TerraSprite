@@ -5,6 +5,7 @@ use egui::emath::GuiRounding;
 #[derive(Clone, Copy, PartialEq)]
 pub enum TextureAction {
     Open,
+    Background,
     Atlas,
     Favorite,
     Delete,
@@ -130,7 +131,7 @@ pub(super) fn menu(
             Some(Favorite) => star(&p, center),
             Some(Atlas) => icons::draw_in(&p, "ui/view_grid", center, row, fg),
             Some(Delete) => icons::draw_in(&p, "ui/trash", center, row, fg),
-            Some(Open) => unreachable!(),
+            Some(Open | Background) => unreachable!(),
             None => icons::draw_in(&p, "ui/copy", center, row, fg),
         }
         p.text(
@@ -172,7 +173,7 @@ impl Library {
         self.write_favorites(&next)?;
         self.favorites = next;
         self.filter = None;
-        self.reveal = Some(key.to_owned());
+        self.reveal = None;
         Ok(())
     }
 
@@ -230,6 +231,9 @@ impl App {
         use TextureAction::*;
         match action {
             Open => return self.open_canvas(ctx, dir, key),
+            Background => {
+                self.ensure_canvas(ctx, dir, key)?;
+            }
             Atlas => {
                 let lib = self.libraries.get_mut(&dir).unwrap();
                 lib.only = false;

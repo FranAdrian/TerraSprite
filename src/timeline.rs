@@ -2,18 +2,22 @@ use super::*;
 use crate::model::Cell;
 pub(super) const DEFAULT_FPS: u32 = 8;
 impl Editor {
-    fn can_transfer(&self, index: u32) -> bool {
+    fn can_transfer(&self, index: u32, delta: i32) -> bool {
         !self.compare
             && !self.play
-            && index + 1 < self.layout.2
+            && index < self.layout.2
+            && index
+                .checked_add_signed(delta)
+                .is_some_and(|dest| dest < self.layout.2)
             && self.stack.layers.iter().any(|l| l.visible && !l.locked)
     }
-    fn transfer_frame(&mut self, index: u32) {
-        if !self.can_transfer(index) {
+    fn transfer_frame(&mut self, index: u32, delta: i32) {
+        if !self.can_transfer(index, delta) {
             return;
         }
         let from = self.cell(index);
-        let to = self.cell(index + 1);
+        let dest = index.checked_add_signed(delta).unwrap();
+        let to = self.cell(dest);
         let stride = self.stack.w;
         let before = self.stack.clone();
         for layer in &mut self.stack.layers {
@@ -37,7 +41,7 @@ impl Editor {
             self.tools.clear();
             self.refresh();
         }
-        self.switch(index + 1);
+        self.switch(dest);
     }
 
     pub(super) fn cell(&self, index: u32) -> Cell {
@@ -67,6 +71,7 @@ impl Editor {
         self.play = false;
     }
     pub(super) fn change_layout(&mut self, layout: (u32, u32, u32)) {
+        self.play = false;
         self.switch(0);
         self.layout = layout;
         self.pivot = [None; 2];
@@ -116,39 +121,52 @@ impl Editor {
                 ui.visuals().hyperlink_color,
                 format!("{} / {}", self.frame + 1, n),
             );
-            if icon(ui, "ui/skip_back", &keys.hint(8)) {
-                self.switch(self.frame + n - 1);
-            }
-            if icon(
+            ui.add_enabled_ui(n > 1, |ui| {
+                if icon(ui, "ui/skip_back", &keys.hint(8)) {
+                    self.switch(self.frame + n - 1);
+                }
+                if icon(
+                    ui,
+                    if self.play { "ui/pause" } else { "ui/play" },
+                    if self.play {
+                        tr("Pausar")
+                    } else {
+                        tr("Reproducir")
+                    },
+                ) {
+                    self.toggle_play(ui.input(|i| i.time));
+                    ui.ctx().request_repaint();
+                }
+                if icon(ui, "ui/skip_forward", &keys.hint(9)) {
+                    self.switch(self.frame + 1);
+                }
+                ui.add(DragValue::new(&mut self.fps).range(1..=60).suffix(" fps"))
+                    .context_menu(|ui| {
+                        if ui
+                            .button(format!(
+                                "{} ({} fps)",
+                                tr("Restablecer velocidad"),
+                                DEFAULT_FPS
+                            ))
+                            .clicked()
+                        {
+                            self.fps = DEFAULT_FPS;
+                            self.tick = ui.input(|i| i.time);
+                            ui.close_menu();
+                        }
+                    });
+            });
+            ui.separator();
+            let popup = ui.make_persistent_id("frame-layout");
+            let [hit] = pixel::labeled_strip(
                 ui,
-                if self.play { "ui/pause" } else { "ui/play" },
-                if self.play {
-                    tr("Pausar")
-                } else {
-                    tr("Reproducir")
-                },
-            ) {
-                self.toggle_play(ui.input(|i| i.time));
-                ui.ctx().request_repaint();
-            }
-            if icon(ui, "ui/skip_forward", &keys.hint(9)) {
-                self.switch(self.frame + 1);
-            }
-            ui.add(DragValue::new(&mut self.fps).range(1..=60).suffix(" fps"))
-                .context_menu(|ui| {
-                    if ui
-                        .button(format!(
-                            "{} ({} fps)",
-                            tr("Restablecer velocidad"),
-                            DEFAULT_FPS
-                        ))
-                        .clicked()
-                    {
-                        self.fps = DEFAULT_FPS;
-                        self.tick = ui.input(|i| i.time);
-                        ui.close_menu();
-                    }
-                });
+                [(
+                    "ui/film_strip",
+                    tr("Fotogramas"),
+                    ui.memory(|m| m.is_popup_open(popup)),
+                )],
+            );
+            self.layout_options(ui, popup, hit);
             Ok(())
         })
         .inner?;
@@ -158,23 +176,25 @@ impl Editor {
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.x = 3.;
                 ui.horizontal(|ui| {
-                    for i in 0..n {
+                    for i in 0..self.layout.2 {
                         let (r, res) = ui.allocate_exact_size(vec2(55., 66.), Sense::click());
                         let res = res.on_hover_cursor(CursorIcon::PointingHand);
                         if res.clicked() {
                             self.switch(i);
                         }
                         res.context_menu(|ui| {
-                            if ui
-                                .add_enabled(
-                                    self.can_transfer(i),
-                                    Button::new(tr("Transferir al siguiente fotograma")),
-                                )
-                                .clicked()
-                            {
-                                self.transfer_frame(i);
-                                ui.close_menu();
-                                ui.ctx().request_repaint();
+                            for (delta, label) in [
+                                (1, tr("Transferir al siguiente fotograma")),
+                                (-1, tr("Transferir al fotograma anterior")),
+                            ] {
+                                if ui
+                                    .add_enabled(self.can_transfer(i, delta), Button::new(label))
+                                    .clicked()
+                                {
+                                    self.transfer_frame(i, delta);
+                                    ui.close_menu();
+                                    ui.ctx().request_repaint();
+                                }
                             }
                         });
                         let selected = self.frame == i;
@@ -451,12 +471,19 @@ mod tests {
         e.stack.layers[3].visible = false;
         e.refresh();
         let before = e.stack.clone();
-        e.transfer_frame(0);
+        e.transfer_frame(0, 1);
         assert_eq!(e.frame, 1);
-        assert!(!e.can_transfer(1));
+        assert!(!e.can_transfer(1, 1));
         assert_eq!(&e.stack.layers[0].bytes[32..36], &[33; 4]);
         assert_eq!(&e.stack.layers[0].bytes[168..172], &[255, 0, 0, 255]);
         assert_eq!(&e.stack.layers[1].bytes[32..36], &[1; 4]);
+        assert!(e.stack.layers[2..] == before.layers[2..]);
+        e.history(false);
+        assert!(e.stack == before);
+        assert!(!e.can_transfer(0, -1));
+        e.transfer_frame(1, -1);
+        assert_eq!(e.frame, 0);
+        assert_eq!(&e.stack.layers[0].bytes[..4], &[33; 4]);
         assert!(e.stack.layers[2..] == before.layers[2..]);
         e.history(false);
         assert!(e.stack == before);

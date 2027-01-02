@@ -537,15 +537,23 @@ impl Index {
             return false;
         }
         ui.separator();
+        let label = format!(
+            "{} ×",
+            match &self.filter {
+                Filter::Group(g) => tr(g),
+                Filter::Sub(_, s) => tr(s),
+                Filter::All => unreachable!(),
+            }
+        );
+        let bg = if filter_pulse(ui) {
+            ui.visuals().hyperlink_color
+        } else {
+            ui.visuals().widgets.inactive.weak_bg_fill
+        };
+        let fg = pixel::legible(ui.visuals().text_color(), bg);
         if ui
-            .button(format!(
-                "{} ×",
-                match &self.filter {
-                    Filter::Group(g) => tr(g).to_owned(),
-                    Filter::Sub(_, s) => tr(s).to_owned(),
-                    Filter::All => unreachable!(),
-                }
-            ))
+            .add(Button::new(RichText::new(label).color(fg)).fill(bg))
+            .on_hover_cursor(CursorIcon::PointingHand)
             .clicked()
         {
             self.filter = Filter::All;
@@ -557,12 +565,22 @@ impl Index {
         ui.set_width(226.);
         ui.spacing_mut().scroll.floating = false;
         let mut label = |ui: &mut Ui, current: &mut Filter, value: Filter, name: &str, n: usize| {
+            let selected = *current == value && (!*only || value != Filter::All);
+            let mut text = RichText::new(format!("{} ({n})", tr(name)));
+            let normal = ui.visuals().selection.bg_fill;
+            if selected && value != Filter::All {
+                let bg = if filter_pulse(ui) {
+                    ui.visuals().hyperlink_color
+                } else {
+                    ui.visuals().extreme_bg_color
+                };
+                text = text.color(pixel::legible(ui.visuals().text_color(), bg));
+                ui.visuals_mut().selection.bg_fill = bg;
+            }
             let hit = ui
-                .add(SelectableLabel::new(
-                    *current == value && (!*only || value != Filter::All),
-                    format!("{} ({n})", tr(name)),
-                ))
+                .add(SelectableLabel::new(selected, text))
                 .on_hover_cursor(CursorIcon::PointingHand);
+            ui.visuals_mut().selection.bg_fill = normal;
             if hit.clicked() {
                 *only = false;
                 *current = value;
